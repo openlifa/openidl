@@ -13,6 +13,9 @@ export module openidl;
 import std;
 
 export using ::openidl_call;
+export using ::openidl_ended;
+export using ::openidl_failure;
+export using ::openidl_result;
 export using ::openidl_side;
 
 export namespace openidl {
