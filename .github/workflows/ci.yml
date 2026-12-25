@@ -1,0 +1,48 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm, macos-15, windows-2025]
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: mcpp-community/setup-mcpp@v1
+
+      - name: The module
+        run: mcpp test
+
+      # A build takes a carried file where it was made from the text beside it;
+      # OPENIDL_UPDATE=1 generates and writes it. So this is first, where there is
+      # a compiler with reflection: what follows is built from the files it holds.
+      - name: The carried files are what is generated here
+        if: runner.os != 'macOS'
+        run: |
+          (cd tests/generated && OPENIDL_UPDATE=1 mcpp build)
+          (cd examples/filter/app && OPENIDL_UPDATE=1 mcpp build)
+          git diff --exit-code
+
+      - name: What is generated
+        run: mcpp test
+        working-directory: tests/generated
+
+      - name: The example
+        run: mcpp run
+        working-directory: examples/filter/app
+
+      # macOS has no compiler with reflection: it builds from the carried files,
+      # and this one needs the generator.
+      - name: What the generator refuses
+        if: runner.os != 'macOS'
+        run: mcpp build
+        working-directory: tests/refusals

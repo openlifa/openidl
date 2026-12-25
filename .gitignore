@@ -1,0 +1,4 @@
+target/
+.xlings/
+.mcpp/
+mcpp.lock

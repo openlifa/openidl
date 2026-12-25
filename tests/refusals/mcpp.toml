@@ -1,0 +1,12 @@
+# Each file of bad/ is a description the generator refuses (SPEC 3); its first
+# line states the line and the words of the refusal. build.mcpp holds the
+# generator to each, so `mcpp build' here is the test.
+[package]
+name    = "openidl-refusals"
+version = "0.2.0"
+
+[targets.openidl-refusals]
+kind = "lib"
+
+[build-dependencies]
+openlifa.openidl-gen = { path = "../../gen" }

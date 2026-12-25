@@ -1,0 +1,22 @@
+[package]
+namespace   = "openlifa"
+name        = "openidl"
+version     = "0.2.0"
+mcpp        = ">=2026.12.13.1"
+description = "The run-time of an openidl interface: its values' bytes, the objects of a side, failures and the comparison of two descriptions."
+license     = "Apache-2.0"
+authors     = ["OpenLifa"]
+repo        = "https://github.com/openlifa/openidl"
+
+# The module `openidl' and the C header of a side (include/openidl.h). C++23, no
+# reflection and no operating system: the generator is another package (gen/).
+[build]
+sources      = ["src/*.cppm", "src/*.cpp"]
+include_dirs = ["include"]
+
+[targets.openidl]
+kind = "lib"
+
+# The data of clause 9, which the tests read.
+[test]
+files = [{ from = "conformance/**", to = "conformance" }]

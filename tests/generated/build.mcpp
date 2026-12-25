@@ -1,0 +1,11 @@
+import std;
+import mcpp;
+import mcpp.openlifa.openidl_gen;
+
+int main() {
+    static constexpr const char* interfaces[] = { "idl/v1.cppm", "idl/v2.cppm", "idl/kinds.cppm", "idl/now.cppm" };
+    for (const char* interface : interfaces)
+        if (const int refused = mcpp::openlifa::openidl_gen::generate(interface)) return refused;
+    // The earlier form of `acme.now', stated under its names.
+    return mcpp::openlifa::openidl_gen::generate({ .source = "idl/then.cppm", .declared_in = "then", .stated_as = "now" });
+}

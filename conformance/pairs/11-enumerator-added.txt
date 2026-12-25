@@ -1,0 +1,16 @@
+--- mine
+interface acme::Palette
+  1 acme::Colour pick(std::int32_t)
+enum acme::Colour std::uint8_t
+  red = 0
+  blue = 2
+--- theirs
+interface acme::Palette
+  1 acme::Colour pick(std::int32_t)
+enum acme::Colour std::uint8_t
+  red = 0
+  blue = 2
+  green = 3
+--- common
+1 2
+1 2

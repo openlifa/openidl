@@ -1,0 +1,19 @@
+# An interface's package: its declarations (idl/filter.cppm) and one line in
+# build.mcpp. `idl/filter.gen.cppm' is what was generated from them, for a system
+# without GCC 16; `OPENIDL_UPDATE=1 mcpp build' writes it.
+[package]
+namespace = "acme"
+name      = "filter"
+version   = "1.0.0"
+
+[build]
+sources = []
+
+[targets.filter]
+kind = "lib"
+
+[dependencies]
+openlifa.openidl = { path = "../../.." }
+
+[build-dependencies]
+openlifa.openidl-gen = { path = "../../../gen" }

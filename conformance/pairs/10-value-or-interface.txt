@@ -1,0 +1,23 @@
+--- mine
+interface acme::Filter
+  1 std::string name() const
+  2 acme::Image apply(const acme::Image&, double, acme::Log&)
+interface acme::Log
+  1 void line(const std::string&)
+value acme::Image
+  std::int32_t width
+  std::int32_t height
+  std::vector<std::uint8_t> pixels
+--- theirs
+interface acme::Filter
+  1 std::string name() const
+  2 acme::Image apply(const acme::Image&, double, acme::Log&)
+interface acme::Log
+  1 void line(const std::string&)
+interface acme::Image
+  std::int32_t width
+  std::int32_t height
+  std::vector<std::uint8_t> pixels
+--- differ
+value acme::Image
+interface acme::Image

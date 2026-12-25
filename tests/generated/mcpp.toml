@@ -1,0 +1,18 @@
+# The interfaces the tests of the generated code use: two versions of one
+# (acme.v1, acme.v2) and one with every kind of value (kinds).
+[package]
+name    = "openidl-generated-tests"
+version = "0.2.0"
+
+[build]
+sources = ["src/generated_tests.cppm"]
+
+[targets.openidl-generated-tests]
+kind = "lib"
+
+[dependencies]
+openlifa.openidl = { path = "../.." }
+
+[build-dependencies]
+openlifa.openidl-gen = { path = "../../gen" }
+
