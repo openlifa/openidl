@@ -52,7 +52,7 @@ std::string name_of(const std::type_info& type) {
 }
 
 // The two strings of a failure.
-std::string failure_of(const std::exception_ptr& thrown) {
+Writer failure_of(const std::exception_ptr& thrown) {
     std::string name, message;
     try {
         std::rethrow_exception(thrown);
@@ -70,7 +70,7 @@ std::string failure_of(const std::exception_ptr& thrown) {
     Writer out;
     out.put(name);
     out.put(message);
-    return out.take();
+    return out;
 }
 
 [[noreturn]] void throw_failure(const std::string& bytes) {
@@ -86,6 +86,26 @@ std::string failure_of(const std::exception_ptr& thrown) {
 }
 
 }  // namespace
+
+namespace {
+std::atomic<BufferSource> g_buffer_source{ nullptr };
+}
+
+bool set_buffer_source(BufferSource source) noexcept {
+    BufferSource none = nullptr;
+    return g_buffer_source.compare_exchange_strong(none, source);
+}
+
+std::shared_ptr<std::byte> Buffer::allocate(std::size_t size) {
+    if (const BufferSource source = g_buffer_source.load(std::memory_order_acquire)) {
+        std::shared_ptr<std::byte> memory = source(size);
+        if (!memory) throw std::bad_alloc();
+        return memory;
+    }
+    // Not `std::make_shared', anywhere in this module: on MinGW with GCC 16.2 a unit that imports `std' defines its
+    // function-local tag without COMDAT, and two such definitions do not link.
+    return std::shared_ptr<std::byte>(new std::byte[size](), std::default_delete<std::byte[]>());
+}
 
 Side::~Side() = default;
 
@@ -104,12 +124,12 @@ int Side::reply(std::uint32_t object, std::uint32_t function, const void* argume
     *answer_size = 0;
     // A call that releases the side's last object must not destroy the side under it.
     const std::shared_ptr<Side> alive = weak_from_this().lock();
-    std::string bytes;
-    const int kind = this->answer(object, function, arguments, size, bytes);
+    Writer out{ this };
+    const int kind = this->answer(object, function, arguments, size, out);
     try {
         const std::lock_guard lock(mutex_);
         std::string& kept = answers_[std::this_thread::get_id()];
-        kept = std::move(bytes);
+        kept = out.take();
         *answer = kept.data();
         *answer_size = kept.size();
     } catch (...) {
@@ -119,16 +139,15 @@ int Side::reply(std::uint32_t object, std::uint32_t function, const void* argume
 }
 
 int Side::answer(std::uint32_t object, std::uint32_t function, const void* arguments, std::uint64_t size,
-                 std::string& answer) noexcept {
+                 Writer& answer) noexcept {
     try {
+        Writer out{ this };
         if (ended_) {
-            Writer out;
             out.put(std::string("the side has ended"));
-            answer = out.take();
+            answer = std::move(out);
             return openidl_ended;
         }
         Reader in{ arguments, size, this };
-        Writer out{ this };
         if (function == 0) {
             in.finish();
             if (object != 0) {
@@ -152,29 +171,30 @@ int Side::answer(std::uint32_t object, std::uint32_t function, const void* argum
             if (!offered.dispatch) throw Malformed("openidl: the side offers no object " + std::to_string(object));
             offered.dispatch(offered.object, *this, function, in, out);
         }
-        answer = out.take();
+        answer = std::move(out);
         return openidl_result;
     } catch (...) {
         try {
             answer = failure_of(std::current_exception());
         } catch (...) {
-            answer.clear();
+            answer = Writer{};
         }
         return openidl_failure;
     }
 }
 
-int Side::transfer(std::uint32_t object, std::uint32_t function, std::string_view arguments, std::string& answer) {
+int Side::transfer(std::uint32_t object, std::uint32_t function, const Writer& arguments, std::string& answer) {
     if (!peer_.call) throw Ended("openidl: there is no other side");
     const void* bytes = nullptr;
     std::uint64_t size = 0;
-    const int kind = peer_.call(peer_.self, object, function, arguments.data(), arguments.size(), &bytes, &size);
+    const int kind = peer_.call(peer_.self, object, function, arguments.bytes().data(), arguments.bytes().size(), &bytes,
+                                &size);
     if (size > message_limit) throw Malformed("openidl: a message holds at most 2147483647 bytes");
     if (size != 0) answer.assign(static_cast<const char*>(bytes), static_cast<std::size_t>(size));
     return kind;
 }
 
-std::string Side::ask(std::uint32_t object, std::uint32_t function, std::string_view arguments) {
+std::string Side::ask(std::uint32_t object, std::uint32_t function, const Writer& arguments) {
     std::string answer;
     switch (transfer(object, function, arguments, answer)) {
     case openidl_result: return answer;
@@ -190,7 +210,7 @@ std::string Side::ask(std::uint32_t object, std::uint32_t function, std::string_
 
 void Side::release(std::uint32_t object) noexcept {
     try {
-        ask(object, 0, {});
+        ask(object, 0, Writer{});
     } catch (...) {
         // A side that has ended holds nothing.
     }

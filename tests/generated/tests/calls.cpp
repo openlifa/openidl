@@ -76,6 +76,51 @@ std::string bytes_of(const kinds::Everything& value) {
     return out.take();
 }
 
+// A side on a link, within one program: a call goes to the other side's `answer', and a buffer's handle is beside the
+// bytes, in the order of the buffers in them.
+struct Linked final : openidl::Side {
+    static std::shared_ptr<Linked> make_one() { return std::shared_ptr<Linked>(new Linked); }
+    Linked* other = nullptr;
+    static inline std::vector<std::shared_ptr<std::byte>> memory;   // a handle is its place here and one
+    static inline std::deque<std::pair<std::uint64_t, std::size_t>> arrived;
+
+    int transfer(std::uint32_t object, std::uint32_t function, const openidl::Writer& arguments, std::string& answer) override {
+        arrive(arguments);
+        openidl::Writer out{ other };
+        const int kind = other->answer(object, function, arguments.bytes().data(), arguments.bytes().size(), out);
+        arrive(out);
+        answer = out.take();
+        return kind;
+    }
+    static void arrive(const openidl::Writer& message) {
+        arrived.clear();
+        for (const std::uint64_t handle : message.beside()) arrived.emplace_back(handle, 0);
+    }
+    void put_buffer(openidl::Writer& out, const openidl::Buffer& buffer) override {
+        out.number<std::uint32_t>(0);
+        out.number<std::uint64_t>(buffer.size());
+        out.number<std::uint64_t>(0);
+        if (buffer.size() == 0) return;
+        memory.push_back(buffer.memory());
+        out.beside(memory.size(), buffer.memory());
+    }
+    openidl::Buffer get_buffer(openidl::Reader& in) override {
+        in.number<std::uint32_t>();
+        const auto size = in.number<std::uint64_t>();
+        in.number<std::uint64_t>();
+        if (size == 0) return {};
+        const std::uint64_t handle = arrived.front().first;
+        arrived.pop_front();
+        return openidl::Buffer(memory.at(handle - 1), size);
+    }
+};
+
+int sources = 0;
+std::shared_ptr<std::byte> counted(std::size_t size) {
+    ++sources;
+    return std::shared_ptr<std::byte>(new std::byte[size](), std::default_delete<std::byte[]>());
+}
+
 }  // namespace
 
 int main() {
@@ -158,7 +203,7 @@ int main() {
     check(alive == 0, "a made object is released with its last pointer");
 
     // A number the side does not offer: the failure says so, and nothing is called.
-    std::string answer;
+    openidl::Writer answer;
     check(plugin->answer(999, 1, nullptr, 0, answer) == openidl_failure, "an object that is not offered");
 
     const auto probe = host->make<kinds::Probe>();
@@ -170,6 +215,25 @@ int main() {
         check(std::string_view(error.what()) == "the side has ended", "an ended side says so");
     }
     check(alive == 0, "the end releases what was made");
+
+    check(openidl::set_buffer_source(&counted), "a source of buffers is stated");
+    check(!openidl::set_buffer_source(&counted), "and only once");
+    {
+        const auto near = Linked::make_one();
+        const auto far = Linked::make_one();
+        near->other = far.get();
+        far->other = near.get();
+        far->serve<kinds::Probe>([] { return std::make_shared<Impl>(); });
+        const auto linked = near->make<kinds::Probe>();
+        openidl::Buffer memory(3);
+        check(sources == 1, "a buffer is of the source");
+        memory.data()[0] = std::byte{ 21 };
+        const openidl::Buffer doubled = linked->twice(memory);
+        check(doubled.data() == memory.data() && memory.data()[0] == std::byte{ 42 }, "a buffer by its handle");
+        check(Linked::memory.size() == 2, "one handle each way");
+    }
+    Linked::memory.clear();
+    check(alive == 0, "a linked object is released");
 
     std::println("calls: {}", failures == 0 ? "ok" : "failed");
     return failures == 0 ? 0 : 1;

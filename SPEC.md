@@ -115,6 +115,14 @@ An `openidl::Buffer` is memory both sides see: a copy of it is the same memory, 
 side has one. It is the one value that is not copied by a call. A side that has handed a buffer over stays for as
 long as the other side holds it.
 
+**Where its memory comes from** is the program's to state, with `openidl::set_buffer_source`. A program whose buffers
+cross to other programs states a source of memory another program can map, and states it once, before the first buffer
+is made; a library that carries a program's buffers states it on the program's behalf. A second statement is refused.
+A program that states none has memory of its own. The source gives `size` bytes, all zero, aligned at least as
+`operator new` aligns, or throws `std::bad_alloc`; what releases them runs when the program's last pointer to the memory
+goes, and memory another program still maps stays for it. Each image of a process that is built with its own copy of
+`openidl` states its own.
+
 A pointer, a reference other than those of 3.2, a wide or Unicode character type, `long double`, a union and a function
 object are not values.
 
@@ -213,14 +221,21 @@ side that was called, until the same thread calls it again. No exception leaves 
 that of the memory.
 
 **On an openkal link** a call and its answer are messages: a header of four unsigned integers of 32 bits, then the
-bytes. The handles of the buffers are carried beside it, in the order of the buffers in the bytes, whose addresses are
-then zero.
+bytes. The handles of the buffers are carried beside it, in the order of the buffers in the bytes. A buffer on a link is
+kept by its handle: its keeper's number and its address are zero, no release is called for it, and its memory stays
+while any side holds its handle or maps it, also where the other program has ended.
 
 | Field | A call | An answer |
 |---|---|---|
 | kind | 0 | 1, 2 or 3 for the answers 0, 1 and 2 above |
 | object, function | whose and which | zero |
 | size | of the arguments | of the answer |
+
+**What one message of the connection does not hold** continues in the messages that follow it, which have bytes and
+handles and no header of their own. A message of openkal's connections carries at least 4096 bytes and 16 handles
+(openkal, clause 7.22), and `kal_conn_limits` states what the link carries. The sender divides the bytes among as many
+messages as the bytes and the handles need, each with at least one byte and no more bytes or handles than a message
+carries; the receiver has the whole when it has the `size` bytes of the header.
 
 One call is on a link at a time, with the calls made back in the course of it.
 

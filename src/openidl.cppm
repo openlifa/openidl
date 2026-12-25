@@ -49,15 +49,22 @@ inline constexpr std::size_t message_limit = 0x7fffffff;
 
 // ---------------------------------------------------------------- buffers
 
+/// Where the memory of a new buffer comes from (SPEC.md, clause 3.3): `size' bytes, all zero, aligned at least as
+/// `operator new' aligns, released when the last pointer to it goes. A source that has none throws `std::bad_alloc'.
+using BufferSource = std::shared_ptr<std::byte> (*)(std::size_t size);
+
+/// States the source of the buffers a program makes: memory of a particular kind, such as memory another program can
+/// map. It is stated once, before the first buffer is made; false where one is stated already. A program that states
+/// none has memory of its own.
+bool set_buffer_source(BufferSource source) noexcept;
+
 /// Memory both sides see. A copy is the same memory, which stays for as long as either side has one.
 class Buffer {
 public:
     Buffer() = default;
-    /// New memory of `size' bytes, all zero.
+    /// New memory of `size' bytes, all zero, of the program's source.
     explicit Buffer(std::size_t size) : size_(size) {
-        // Not `std::make_shared', anywhere in this module: on MinGW with GCC 16.2 a unit that imports `std' defines its
-        // function-local tag without COMDAT, and two such definitions do not link.
-        if (size != 0) memory_ = std::shared_ptr<std::byte>(new std::byte[size](), std::default_delete<std::byte[]>());
+        if (size != 0) memory_ = allocate(size);
     }
     /// Memory that already is somewhere, released as `memory' is.
     Buffer(std::shared_ptr<std::byte> memory, std::size_t size) : memory_(std::move(memory)), size_(size) {}
@@ -68,6 +75,7 @@ public:
     [[nodiscard]] const std::shared_ptr<std::byte>& memory() const noexcept { return memory_; }
 
 private:
+    static std::shared_ptr<std::byte> allocate(std::size_t size);
     std::shared_ptr<std::byte> memory_;
     std::size_t size_ = 0;
 };
@@ -118,13 +126,22 @@ public:
         bytes_.append(static_cast<const char*>(data), size);
     }
     template <class T> void put(const T& value) { Codec<std::remove_cvref_t<T>>::put(*this, value); }
+    /// What a side on a link sends beside the bytes, in the order it is stated: the handle of each buffer (clause 6).
+    /// `kept' holds what the handle is of until the message is gone.
+    void beside(std::uint64_t handle, std::shared_ptr<const void> kept = {}) {
+        beside_.push_back(handle);
+        kept_.push_back(std::move(kept));
+    }
 
+    [[nodiscard]] std::span<const std::uint64_t> beside() const noexcept { return beside_; }
     [[nodiscard]] const std::string& bytes() const noexcept { return bytes_; }
     [[nodiscard]] std::string take() noexcept { return std::move(bytes_); }
     [[nodiscard]] Side* side() const noexcept { return side_; }
 
 private:
     std::string bytes_;
+    std::vector<std::uint64_t> beside_;
+    std::vector<std::shared_ptr<const void>> kept_;
     Side* side_ = nullptr;
 };
 
@@ -204,12 +221,12 @@ public:
     }
     /// One call of the other side's: 0 and the result, 1 and the failure, or 2 and a sentence, in `answer'.
     int answer(std::uint32_t object, std::uint32_t function, const void* arguments, std::uint64_t size,
-               std::string& answer) noexcept;
+               Writer& answer) noexcept;
 
     // ---- calling
     /// A new object of the other side's, released when the last pointer to it goes.
     template <class I> std::shared_ptr<I> make() {
-        const std::string bytes = ask(0, 1, {});
+        const std::string bytes = ask(0, 1, Writer{});
         Reader in{ bytes, this };
         const auto object = in.get<std::uint32_t>();
         in.finish();
@@ -220,7 +237,7 @@ public:
     /// Tells the other side that this one will not use it again.
     void end() noexcept { release(0); }
     /// A call of `function' of the other side's `object'; the bytes of the result. A failure is thrown.
-    std::string ask(std::uint32_t object, std::uint32_t function, std::string_view arguments);
+    std::string ask(std::uint32_t object, std::uint32_t function, const Writer& arguments);
     /// Function 0 of an object of the other side's. Nothing is thrown.
     void release(std::uint32_t object) noexcept;
 
@@ -243,7 +260,7 @@ public:
 protected:
     Side() = default;
     /// The call as it goes to the other side: its answer's kind, and its bytes in `answer'.
-    virtual int transfer(std::uint32_t object, std::uint32_t function, std::string_view arguments, std::string& answer);
+    virtual int transfer(std::uint32_t object, std::uint32_t function, const Writer& arguments, std::string& answer);
 
 private:
     struct Offered {
@@ -479,7 +496,7 @@ template <class... P> struct Call<void(P...)> {
         Writer out{ &side };
         Loans loans{ side };
         (loans.write<P>(out, arguments), ...);
-        const std::string bytes = side.ask(object, function, out.bytes());
+        const std::string bytes = side.ask(object, function, out);
         Reader in{ bytes, &side };
         if constexpr (std::is_void_v<R>) {
             in.finish();
