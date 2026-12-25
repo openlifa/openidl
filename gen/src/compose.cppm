@@ -7,7 +7,7 @@ import :source;
 
 namespace mcpp::openlifa::openidl_gen::detail {
 
-inline constexpr std::string_view version = "0.2.0";
+inline constexpr std::string_view version = "0.2.1";
 inline constexpr std::string_view marker = "\n// openidl-gen ";
 
 struct function {
@@ -187,7 +187,9 @@ void proxy(composed& out, const source& file, const interface& of, const renamin
             "template <class Openidl_base> struct {0}_from{1}<Openidl_base, 1> : Openidl_base {{\n"
             "    using Openidl_base::Openidl_base;\n"
             "    auto {5}({2}) {3}-> {0}_r{1} override {{\n"
-            "        return ::openidl::relay<{0}_r{1}>(&Openidl_base::earlier::{5}, *this->openidl_to{8});\n"
+            "        return ::openidl::relay_as<{0}_r{1}, decltype(&Openidl_base::earlier::{5})>(\n"
+            "            [this](auto&&... openidl_a) -> decltype(auto) {{\n"
+            "                return this->openidl_to->{5}(std::forward<decltype(openidl_a)>(openidl_a)...); }}{8});\n"
             "    }}\n"
             "}};\n"
             "template <class Openidl_base> struct {0}_from{1}<Openidl_base, 2> : Openidl_base {{\n"

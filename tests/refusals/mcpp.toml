@@ -3,7 +3,7 @@
 # generator to each, so `mcpp build' here is the test.
 [package]
 name    = "openidl-refusals"
-version = "0.2.0"
+version = "0.2.1"
 
 [targets.openidl-refusals]
 kind = "lib"

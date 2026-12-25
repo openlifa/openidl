@@ -16,7 +16,7 @@ struct Shape {
 };
 }
 
-// openidl-gen 0.2.0: what follows is generated from the declarations above; do not edit.
+// openidl-gen 0.2.1: what follows is generated from the declarations above; do not edit.
 #line 21 "idl/v1.gen.cppm"
 namespace acme::openidl_generated {
 struct Log_proxy final : ::acme::Log {
@@ -58,7 +58,9 @@ template <class Openidl_base, int> struct Log_from1 : Openidl_base { using Openi
 template <class Openidl_base> struct Log_from1<Openidl_base, 1> : Openidl_base {
     using Openidl_base::Openidl_base;
     auto line(const std::string& text) -> Log_r1 override {
-        return ::openidl::relay<Log_r1>(&Openidl_base::earlier::line, *this->openidl_to, text);
+        return ::openidl::relay_as<Log_r1, decltype(&Openidl_base::earlier::line)>(
+            [this](auto&&... openidl_a) -> decltype(auto) {
+                return this->openidl_to->line(std::forward<decltype(openidl_a)>(openidl_a)...); }, text);
     }
 };
 template <class Openidl_base> struct Log_from1<Openidl_base, 2> : Openidl_base {
@@ -84,7 +86,9 @@ template <class Openidl_base, int> struct Shape_from1 : Openidl_base { using Ope
 template <class Openidl_base> struct Shape_from1<Openidl_base, 1> : Openidl_base {
     using Openidl_base::Openidl_base;
     auto size() const -> Shape_r1 override {
-        return ::openidl::relay<Shape_r1>(&Openidl_base::earlier::size, *this->openidl_to);
+        return ::openidl::relay_as<Shape_r1, decltype(&Openidl_base::earlier::size)>(
+            [this](auto&&... openidl_a) -> decltype(auto) {
+                return this->openidl_to->size(std::forward<decltype(openidl_a)>(openidl_a)...); });
     }
 };
 template <class Openidl_base> struct Shape_from1<Openidl_base, 2> : Openidl_base {
@@ -102,7 +106,9 @@ template <class Openidl_base, int> struct Shape_from2 : Openidl_base { using Ope
 template <class Openidl_base> struct Shape_from2<Openidl_base, 1> : Openidl_base {
     using Openidl_base::Openidl_base;
     auto describe(const Size& at, Log& log) -> Shape_r2 override {
-        return ::openidl::relay<Shape_r2>(&Openidl_base::earlier::describe, *this->openidl_to, at, log);
+        return ::openidl::relay_as<Shape_r2, decltype(&Openidl_base::earlier::describe)>(
+            [this](auto&&... openidl_a) -> decltype(auto) {
+                return this->openidl_to->describe(std::forward<decltype(openidl_a)>(openidl_a)...); }, at, log);
     }
 };
 template <class Openidl_base> struct Shape_from2<Openidl_base, 2> : Openidl_base {
