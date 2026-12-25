@@ -1,0 +1,17 @@
+true      | bool                                  | true                      | 01
+minus     | std::int8_t                           | -1                        | ff
+word      | std::uint16_t                         | 513                       | 0102
+negative  | std::int32_t                          | -2                        | feffffff
+wide      | std::uint64_t                         | 72623859790382856         | 0807060504030201
+single    | float                                 | 1.5                       | 0000c03f
+double    | double                                | -2                        | 00000000000000c0
+char      | char                                  | 'A'                       | 41
+text      | std::string                           | "h\u00e9llo"              | 0600000068c3a96c6c6f
+words     | std::vector<std::uint16_t>            | [1, 2]                    | 0200000001000200
+three     | std::array<std::uint8_t, 3>           | [7, 8, 9]                 | 070809
+none      | std::optional<std::int32_t>           | none                      | 00
+some      | std::optional<std::int32_t>           | 5                         | 0105000000
+ordered   | std::map<std::string, std::int8_t>    | {"b": 2, "a": 1}          | 02000000010000006101010000006202
+colour    | enum acme::Colour std::uint8_t        | blue = 2                  | 02
+image     | value acme::Image                     | {2, 1, [200, 100]}        | 020000000100000002000000c864
+nested    | std::vector<std::vector<std::string>> | [["a"], []]               | 0200000001000000010000006100000000
