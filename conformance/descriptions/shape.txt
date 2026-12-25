@@ -1,0 +1,7 @@
+interface acme::Shape
+  1 acme::Size size() const
+  2 std::string describe(const acme::Size&, acme::Log&)
+interface acme::Log
+  1 void line(const std::string&)
+value acme::Size
+  std::int32_t width

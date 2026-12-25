@@ -1,0 +1,45 @@
+interface kinds::Probe
+  1 kinds::Everything echo(const kinds::Everything&)
+  2 std::int32_t add(std::int32_t, std::int32_t) const
+  3 std::string add(const std::string&, const std::string&) const
+  4 void feed(kinds::Sink&, std::vector<std::int32_t>)
+  5 std::int32_t read(const kinds::Sink&)
+  6 openidl::Buffer twice(openidl::Buffer)
+  7 void fail(std::int32_t)
+  8 std::map<std::string, std::vector<std::optional<kinds::Colour>>> nested() const {}
+enum kinds::Colour std::uint8_t
+  red = 0
+  green = 1
+  blue = 2
+enum kinds::Level std::int32_t
+  low = -1
+  high = 1000000
+interface kinds::Sink
+  1 void put(std::int32_t)
+  2 std::int32_t total() const
+value kinds::Everything
+  kinds::Numbers numbers
+  kinds::Colour colour
+  kinds::Level level
+  std::vector<bool> bits
+  std::optional<kinds::Point> at
+  std::array<std::int32_t, 3> three
+  std::map<std::string, kinds::Point> named
+  kinds::Tree tree
+value kinds::Numbers
+  bool flag
+  char letter
+  std::int8_t tiny
+  std::uint8_t byte
+  std::int16_t small
+  std::uint32_t medium
+  std::int64_t large
+  std::uint64_t count
+  float ratio
+  double exact
+value kinds::Point
+  double x
+  double y
+value kinds::Tree
+  std::string name
+  std::vector<kinds::Tree> branches

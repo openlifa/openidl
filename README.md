@@ -1,56 +1,92 @@
 # openidl
 
-The common model of the OpenLifa standards and the way their interfaces are written: an interface
-is a set of C++ declarations, read by C++26 static reflection, and generated into what each side
-of a boundary needs.
+An interface between C++ programs, written once: a class of virtual functions in a module. From it openidl
+generates the description that identifies the interface and both halves of a call, so that the other side
+of the boundary can be another module of one process or another program, and is used the same way.
 
-[![spec](https://img.shields.io/badge/spec-0.1%20draft-blue)](SPEC.md)
+[![spec](https://img.shields.io/badge/spec-0.2%20draft-blue)](SPEC.md)
 [![code](https://img.shields.io/badge/code-Apache--2.0-green)](LICENSE)
 [![text](https://img.shields.io/badge/text-CC%20BY--SA%204.0-lightgrey)](LICENSE-SPEC)
 
-| | |
-|---|---|
-| [SPEC.md](SPEC.md) | the specification (normative): the common model, the interface description, what is generated |
-| [design/](design/) | how it was decided |
-
-## What it is
-
-openhal, opensal, openbus and openwx describe interfaces that are implemented in a program, in
-another process, or in a kernel. Each used to write its contract twice -- C++ types for a program,
-a hand-written encoding for a boundary -- and each in its own way. openidl writes it once:
+## An interface's package
 
 ```cpp
-export module openhal.display.idl;
-import openidl;
-
-export namespace openhal::display {
-struct Mode { std::uint32_t width; std::uint32_t height; [[=openidl::range{0.5, 4.0}]] double scale; };
-enum class Kind : std::uint8_t { physical, window, virtual_, remote };
-
-struct [[=openidl::interface{"openhal.display"}, =openidl::since{0, 6}]] Display {
-    Kind describe();
-    openidl::Result<void, openidl::Unavailable> set_mode(const Mode& mode);
-    openidl::Stream<Frame> frames();
-};
+// idl/filter.cppm
+export module acme.filter;
+import std;
+export namespace acme {
+struct Image  { int width = 0; int height = 0; std::vector<std::uint8_t> pixels; };
+struct Log    { virtual ~Log() = default;    virtual void line(const std::string& text) = 0; };
+struct Filter { virtual ~Filter() = default; virtual std::string name() const = 0;
+                virtual Image apply(const Image& in, double strength, Log& log) = 0; };
 }
 ```
 
-From those declarations the generator, a C++26 program that reads them by reflection, produces:
+```toml
+# mcpp.toml
+[build]
+sources = []
 
-- C++23 modules: the types, a concept an in-process implementation satisfies, the binary encoding,
-  a direct binding, and a client and a server over an openkal link;
-- C headers, for an implementation written in C (a kernel's);
-- a JSON projection, for agents and tools;
-- the skeleton of the conformance cases, and the tables of the specification.
+[targets.filter]
+kind = "lib"
 
-## Building with it
+[dependencies]
+openlifa.openidl = "0.2.0"
 
-openidl is an mcpp build plugin. A package names its interface declarations in its manifest; the
-build compiles and runs the generator with a compiler that has reflection (GCC 16, on Linux and
-Windows) and hands the generated modules to the rest of the build. Where the toolchain has no
-reflection yet, the plugin uses the generated files the package carries, which CI keeps identical to
-a fresh generation.
+[build-dependencies]
+openlifa.openidl-gen = "0.2.0"
+```
+
+```cpp
+// build.mcpp
+import mcpp;
+import mcpp.openlifa.openidl_gen;
+
+int main() { return mcpp::openlifa::openidl_gen::generate("idl/filter.cppm"); }
+```
+
+Whoever depends on the package writes `import acme.filter;` and has the declarations as they were written,
+and `openidl::Interface<acme::Filter>` beside them.
+
+The declarations are read by the reflection of GCC 16, which the build takes from the package index on Linux
+and Windows. A system that has none, such as macOS, takes `idl/filter.gen.cppm`, which the package carries:
+`OPENIDL_UPDATE=1 mcpp build` writes it, and it is taken only if it was made from the very text beside it.
+
+## Two sides of a boundary
+
+```cpp
+import openidl;
+import acme.filter;
+
+const auto plugin = openidl::Side::create();
+const auto host   = openidl::Side::create();
+plugin->serve<acme::Filter>([] { return std::make_shared<Blur>(); });
+plugin->peer(host->offered());          // `openidl_side' of include/openidl.h
+host->peer(plugin->offered());
+
+std::shared_ptr<acme::Filter> filter = host->make<acme::Filter>();
+acme::Image out = filter->apply(in, 1.0, log);   // `log' is called back
+```
+
+A failure of the other side is an exception on this one: a type of `<stdexcept>` or `std::bad_alloc` as that
+type, any other as `openidl::Failed`, and a side that has ended as `openidl::Ended`. Two versions of an
+interface are compared once, before the first call (`openidl::compare`), and functions and fields added at
+the end then work in both directions. [`examples/filter`](examples/filter) is the whole of it.
+
+## In this repository
+
+| | |
+|---|---|
+| [SPEC.md](SPEC.md) | the specification (normative) |
+| [include/openidl.h](include/openidl.h) | one side of a boundary, for C |
+| [src/](src/) | the module `openidl`: the bytes, the sides, the comparison |
+| [gen/](gen/) | the build plugin `openidl-gen` |
+| [conformance/](conformance/) | descriptions, pairs and values another implementation is held to |
+| [design/](design/) | how it was decided, and what was measured |
+
+`mcpp test` here and in `tests/generated`, and `mcpp build` in `tests/refusals`, are the tests.
 
 ## Status
 
-Version 0.1 is a draft. Its plan, and the decisions behind it, are in [design/](design/).
+Version 0.2 is a draft. An interface as a class (SPEC 3.2) is generated. An interface as messages (SPEC 3.1)
+is stated and no generator reads it yet.

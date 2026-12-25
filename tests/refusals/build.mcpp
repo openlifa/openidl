@@ -1,0 +1,36 @@
+import std;
+import mcpp;
+import mcpp.openlifa.openidl_gen;
+
+int main() {
+    std::vector<std::filesystem::path> files;
+    for (const auto& entry : std::filesystem::directory_iterator("bad"))
+        files.push_back(entry.path());
+    std::ranges::sort(files);
+    mcpp::rerun_if_changed_glob("bad/*.cppm");
+    int failed = 0;
+    for (const auto& file : files) {
+        std::ifstream in(file);
+        std::string expected;
+        std::getline(in, expected);
+        if (expected.ends_with('\r')) expected.pop_back();
+        const bool stated = expected.starts_with("// refused at ");
+        if (stated) expected.erase(0, std::string_view("// refused at ").size());
+        const auto said = mcpp::openlifa::openidl_gen::refusals(file.generic_string());
+        if (!said) return 0;  // the compiler is being installed
+        // `<line>: <words>': a refusal of that line that has those words.
+        const std::size_t colon = expected.find(": ");
+        bool refused = false;
+        for (const auto part : *said | std::views::split('\n')) {
+            const std::string_view line(part);
+            refused = refused || (line.starts_with(expected.substr(0, colon + 2))
+                                  && line.find(expected.substr(colon + 2)) != std::string_view::npos);
+        }
+        if (!stated || colon == std::string::npos || !refused) {
+            std::println(std::cerr, "FAIL {}: expected `{}', got:\n{}", file.generic_string(), expected, *said);
+            ++failed;
+        }
+    }
+    std::println(std::cerr, "refusals: {} descriptions, {} failed", files.size(), failed);
+    return failed == 0 && !files.empty() ? 0 : 1;
+}

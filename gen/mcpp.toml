@@ -1,0 +1,26 @@
+[package]
+namespace   = "openlifa"
+name        = "openidl-gen"
+version     = "0.2.0"
+# `mcpp::xpkg_request' (protocol 15).
+mcpp        = ">=2026.12.13.1"
+description = "A build plugin: the module of an openidl interface is generated from the declarations its author wrote."
+license     = "Apache-2.0"
+authors     = ["OpenLifa"]
+repo        = "https://github.com/openlifa/openidl"
+
+# The plugin's module `mcpp.openlifa.openidl_gen' (SPEC-007 R9.6). It imports
+# the engine interface, so it is compiled into the build program of the package
+# that uses it and nowhere else.
+[build]
+sources = ["src/*.cppm"]
+
+# What reads the declarations: the index's GCC 16, whose reflection reads them,
+# with the headers it compiles against on Linux. Nothing is linked. A build
+# whose package carries what was generated on a system without it asks for none
+# of them.
+[xlings.workspace]
+"xim:gcc"           = { version = { linux = "16.2.0" }, provision = "on-request" }
+"xim:glibc"         = { version = { linux = "2.44.3" }, provision = "on-request" }
+"xim:linux-headers" = { version = { linux = "6.18.64" }, provision = "on-request" }
+"xim:mingw-gcc"     = { version = { windows = "16.2.0" }, provision = "on-request" }

@@ -1,0 +1,9 @@
+import mcpp;
+import mcpp.openlifa.openidl_gen;
+
+int main() {
+    static constexpr const char* interfaces[] = { "idl/v1.cppm", "idl/v2.cppm", "idl/kinds.cppm" };
+    for (const char* interface : interfaces)
+        if (const int refused = mcpp::openlifa::openidl_gen::generate(interface)) return refused;
+    return 0;
+}

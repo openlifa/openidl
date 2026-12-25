@@ -1,0 +1,8 @@
+# An implementation of the interface and a user of it in one program.
+[package]
+name    = "filter-app"
+version = "0.1.0"
+
+[dependencies]
+openlifa.openidl = { path = "../../.." }
+acme.filter      = { path = "../interface" }
