@@ -51,6 +51,7 @@ and `openidl::Interface<acme::Filter>` beside them.
 The declarations are read by the reflection of GCC 16, which the build takes from the package index on Linux
 and Windows. A system that has none, such as macOS, takes `idl/filter.gen.cppm`, which the package carries:
 `OPENIDL_UPDATE=1 mcpp build` writes it, and it is taken only if it was made from the very text beside it.
+`OPENIDL_CARRIED=1` takes it on a system that has the compiler as well, which then is not downloaded.
 
 ## Two sides of a boundary
 

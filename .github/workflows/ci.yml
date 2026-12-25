@@ -37,6 +37,13 @@ jobs:
         run: mcpp build
         working-directory: tests/refusals
 
+      # What a system without the compiler does, on every system: the carried
+      # files are taken only if they were made from the text beside them.
+      - name: The carried files build
+        run: |
+          (cd tests/generated && OPENIDL_CARRIED=1 mcpp test)
+          (cd examples/filter/app && OPENIDL_CARRIED=1 mcpp run)
+
       - name: The carried files are what is generated here
         if: runner.os != 'macOS'
         run: |

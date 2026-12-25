@@ -11,7 +11,7 @@
 // and on Windows. The package carries what was generated beside them
 // (`idl/filter.gen.cppm'), written by a build with `OPENIDL_UPDATE=1'; a system
 // that has no GCC 16 takes that file, only if it was made from this very text
-// by this version of the generator.
+// by this version of the generator. `OPENIDL_CARRIED=1' takes it on any system.
 module;
 #include <cstdlib>
 
@@ -230,11 +230,16 @@ int generate(const options& asked) {
     const std::string own = carried_path.lexically_relative(root).generic_string();
     const fs::path out = fs::path(mcpp::out_dir()) / "openidl";
     const fs::path out_file = out / source_path.filename();
-    const char* update_env = std::getenv("OPENIDL_UPDATE");
-    const bool update = update_env && *update_env && std::string_view(update_env) != "0";
+    const auto set = [](const char* name) {
+        const char* value = std::getenv(name);
+        return value && *value && std::string_view(value) != "0";
+    };
+    const bool update = set("OPENIDL_UPDATE");
+    const bool carried_only = !update && set("OPENIDL_CARRIED");
     mcpp::rerun_if_changed(source_path.generic_string().c_str());
     mcpp::rerun_if_changed(carried_path.generic_string().c_str());
     mcpp::rerun_if_env_changed("OPENIDL_UPDATE");
+    mcpp::rerun_if_env_changed("OPENIDL_CARRIED");
 
     const auto read = text_of(source_path);
     if (!read) {
@@ -258,14 +263,15 @@ int generate(const options& asked) {
         return 0;
     };
 
-    if (!has_reflection()) {
+    if (carried_only || !has_reflection()) {
         if (current) {
             std::string module = *carried;
             std::erase(module, '\r');
             return use(module);
         }
-        std::println(std::cerr, "error: openidl: {} {} of {} by openidl-gen {}, and this system has no GCC 16 to read it",
-                     own, carried ? "was not made from the text" : "is not there: nothing was made from the text", path, version);
+        std::println(std::cerr, "error: openidl: {} {} of {} by openidl-gen {}, and {}",
+                     own, carried ? "was not made from the text" : "is not there: nothing was made from the text", path, version,
+                     carried_only ? "OPENIDL_CARRIED asks for it" : "this system has no GCC 16 to read it");
         std::println(std::cerr, "       help: build the package once on Linux or Windows with OPENIDL_UPDATE=1 and keep {}", own);
         return 1;
     }

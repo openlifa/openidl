@@ -276,7 +276,8 @@ std::optional<std::string> made_from(std::string_view generated) {
     if (end == std::string::npos || added == std::string::npos || added > end) return std::nullopt;
     std::size_t rest = added;
     for (int line = 0; line < 3; ++line) rest = text.find('\n', rest) + 1;
-    return text.substr(0, added) + text.substr(rest, end + 1 - rest);
+    // `end' is the line end that the marker brings with it; the author's text ends before it.
+    return text.substr(0, added) + text.substr(rest, end - rest);
 }
 
 }  // namespace mcpp::openlifa::openidl_gen::detail
