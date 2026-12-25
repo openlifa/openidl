@@ -55,7 +55,7 @@ public:
     Buffer() = default;
     /// New memory of `size' bytes, all zero.
     explicit Buffer(std::size_t size) : size_(size) {
-        // Not `std::make_shared', here or in side.cpp: on MinGW with GCC 16.2 a unit that imports `std' defines its
+        // Not `std::make_shared', anywhere in this module: on MinGW with GCC 16.2 a unit that imports `std' defines its
         // function-local tag without COMDAT, and two such definitions do not link.
         if (size != 0) memory_ = std::shared_ptr<std::byte>(new std::byte[size](), std::default_delete<std::byte[]>());
     }
@@ -213,7 +213,9 @@ public:
         Reader in{ bytes, this };
         const auto object = in.get<std::uint32_t>();
         in.finish();
-        return std::make_shared<typename Interface<I>::Proxy>(shared_from_this(), object);
+        // Not `std::make_shared' (see `Buffer'): this is instantiated in every unit that calls it.
+        using Proxy = typename Interface<I>::Proxy;
+        return std::shared_ptr<Proxy>(new Proxy(shared_from_this(), object));
     }
     /// Tells the other side that this one will not use it again.
     void end() noexcept { release(0); }

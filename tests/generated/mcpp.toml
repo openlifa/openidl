@@ -5,7 +5,7 @@ name    = "openidl-generated-tests"
 version = "0.2.0"
 
 [build]
-sources = []
+sources = ["src/generated_tests.cppm"]
 
 [targets.openidl-generated-tests]
 kind = "lib"

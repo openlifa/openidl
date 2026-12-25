@@ -3,6 +3,7 @@
 import std;
 import openidl;
 import kinds;
+import generated_tests;
 
 namespace {
 
@@ -87,6 +88,7 @@ int main() {
     {
         const auto probe = host->make<kinds::Probe>();
         check(alive == 1, "an object is made");
+        check(made_in_another_unit(*host)->add(1, 2) == 3, "an object made in another unit");
 
         kinds::Everything everything;
         everything.numbers.large = std::numeric_limits<long long>::min();
