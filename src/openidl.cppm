@@ -718,3 +718,165 @@ struct Agreement {
 [[nodiscard]] std::expected<Agreement, Difference> compare(std::string_view mine, std::string_view theirs);
 
 }  // namespace openidl
+
+// ---------------------------------------------------------------- earlier forms (clause 7)
+
+export namespace openidl {
+
+/// The earlier forms of `I' that a side of it also answers for, stated by the package of a new major version of the
+/// interface: a `std::tuple' of classes, each derived from `I', naming the earlier interface `earlier' and made from a
+/// `std::shared_ptr<earlier>'.
+template <class I> struct Earlier { using forms = std::tuple<>; };
+
+}  // namespace openidl
+
+namespace openidl {
+
+// Whether a value of `From' is one of `To': the two are one thing in two versions of an interface, field by field and
+// enumerator by enumerator. `Seen' are the pairs being asked of already, for a value that holds its own kind.
+template <class To, class From, class... Seen> consteval bool same_value() {
+    if constexpr (std::same_as<To, From> || (std::same_as<std::pair<To, From>, Seen> || ...)) {
+        return true;
+    } else if constexpr (std::integral<To> && std::integral<From>) {
+        return !std::same_as<To, bool> && !std::same_as<From, bool> && !std::same_as<To, char> && !std::same_as<From, char>
+            && sizeof(To) == sizeof(From) && std::is_signed_v<To> == std::is_signed_v<From>;
+    } else if constexpr ((is_vector<To> && is_vector<From>) || (is_optional<To> && is_optional<From>)) {
+        return same_value<typename Arguments<To>::element, typename Arguments<From>::element, Seen..., std::pair<To, From>>();
+    } else if constexpr (ArrayOf<To>::value && ArrayOf<From>::value) {
+        if constexpr (ArrayOf<To>::size == ArrayOf<From>::size)
+            return same_value<typename ArrayOf<To>::element, typename ArrayOf<From>::element, Seen..., std::pair<To, From>>();
+        else return false;
+    } else if constexpr (MapOf<To>::value && MapOf<From>::value) {
+        return same_value<typename MapOf<To>::key, typename MapOf<From>::key, Seen..., std::pair<To, From>>()
+            && same_value<typename MapOf<To>::element, typename MapOf<From>::element, Seen..., std::pair<To, From>>();
+    } else if constexpr (std::is_enum_v<To> && std::is_enum_v<From>) {
+        if constexpr (Enumeration<To>::values.size() == Enumeration<From>::values.size()) {
+            for (std::size_t i = 0; i < Enumeration<To>::values.size(); ++i)
+                if (Enumeration<To>::names[i] != Enumeration<From>::names[i]
+                    || static_cast<std::underlying_type_t<To>>(Enumeration<To>::values[i])
+                        != static_cast<std::underlying_type_t<To>>(Enumeration<From>::values[i]))
+                    return false;
+            return same_value<std::underlying_type_t<To>, std::underlying_type_t<From>>();
+        } else {
+            return false;
+        }
+    } else if constexpr (requires { Value<To>::fields; Value<From>::fields; }) {
+        if constexpr (Value<To>::names.size() == Value<From>::names.size()) {
+            return []<std::size_t... At>(std::index_sequence<At...>) {
+                return ((Value<To>::names[At] == Value<From>::names[At]
+                         && same_value<std::remove_cvref_t<decltype(std::declval<To&>().*std::get<At>(Value<To>::fields))>,
+                                       std::remove_cvref_t<decltype(std::declval<From&>().*std::get<At>(Value<From>::fields))>,
+                                       Seen..., std::pair<To, From>>()) && ...);
+            }(std::make_index_sequence<Value<To>::names.size()>{});
+        } else {
+            return false;
+        }
+    } else {
+        return false;
+    }
+}
+
+// A value of one form as the same value of the other (`same_value').
+template <class To, class From> To converted(const From& from) {
+    if constexpr (std::same_as<To, From>) {
+        return from;
+    } else if constexpr (std::integral<To> || std::is_enum_v<To>) {
+        return static_cast<To>(from);
+    } else if constexpr (is_vector<To>) {
+        To to;
+        to.reserve(from.size());
+        for (const auto& element : from) to.push_back(converted<typename Arguments<To>::element>(element));
+        return to;
+    } else if constexpr (is_optional<To>) {
+        return from ? To{ converted<typename Arguments<To>::element>(*from) } : To{};
+    } else if constexpr (ArrayOf<To>::value) {
+        return [&]<std::size_t... At>(std::index_sequence<At...>) {
+            return To{ converted<typename ArrayOf<To>::element>(from[At])... };
+        }(std::make_index_sequence<ArrayOf<To>::size>{});
+    } else if constexpr (MapOf<To>::value) {
+        To to;
+        for (const auto& [key, element] : from)
+            to.emplace(converted<typename MapOf<To>::key>(key), converted<typename MapOf<To>::element>(element));
+        return to;
+    } else {
+        To to{};
+        [&]<std::size_t... At>(std::index_sequence<At...>) {
+            ((to.*std::get<At>(Value<To>::fields) =
+                  converted<std::remove_cvref_t<decltype(to.*std::get<At>(Value<To>::fields))>>(from.*std::get<At>(Value<From>::fields))),
+             ...);
+        }(std::make_index_sequence<Value<To>::names.size()>{});
+        return to;
+    }
+}
+
+// Whether an argument of type `A' can be passed where the other form takes `P'. A borrowed object passes where its
+// interface has one description in both, through the adapter of the other form (`Interface::From').
+template <class P, class A> consteval bool passes() {
+    using To = std::remove_cvref_t<P>;
+    using From = std::remove_cvref_t<A>;
+    if constexpr (lent<P>) {
+        if constexpr (std::same_as<To, From>) return true;
+        else if constexpr (requires { Interface<To>::forwards; Interface<From>::description; })
+            return Interface<To>::forwards
+                && std::string_view(Interface<To>::description) == std::string_view(Interface<From>::description);
+        else return false;
+    } else {
+        return same_value<To, From>();
+    }
+}
+
+// What is passed for one argument: the argument itself where the two types are one, else the same value in the other
+// form, or the borrowed object behind an adapter.
+template <class P, class A> struct Passed {
+    std::remove_cvref_t<P> value;
+    explicit Passed(A& from) : value(converted<std::remove_cvref_t<P>>(from)) {}
+    P&& pass() { return static_cast<P&&>(value); }
+};
+template <class P, class A> requires std::same_as<std::remove_cvref_t<P>, std::remove_const_t<A>> struct Passed<P, A> {
+    A& value;
+    explicit Passed(A& from) : value(from) {}
+    A& pass() { return value; }
+};
+template <class P, class A> requires (lent<P> && !std::same_as<std::remove_cvref_t<P>, std::remove_const_t<A>>)
+struct Passed<P, A> {
+    using From = std::remove_const_t<A>;
+    typename Interface<std::remove_cvref_t<P>>::template From<From> value;
+    explicit Passed(A& from)
+        : value(std::shared_ptr<From>(std::shared_ptr<void>(), const_cast<From*>(std::addressof(from)))) {}
+    P&& pass() { return static_cast<P&&>(value); }
+};
+
+template <class R, class S> consteval bool returns() {
+    if constexpr (std::is_void_v<R> || std::is_void_v<S>) return std::is_void_v<R> && std::is_void_v<S>;
+    else return same_value<std::remove_cvref_t<R>, std::remove_cvref_t<S>>();
+}
+
+template <class R, class S, class... P, class Call, class... A> R relayed(Call&& call, A&&... arguments) {
+    std::tuple<Passed<P, std::remove_reference_t<A>>...> passed{ arguments... };
+    return std::apply([&](auto&... each) -> R {
+        if constexpr (std::same_as<R, std::remove_cv_t<S>>) return call(each.pass()...);
+        else return converted<std::remove_cvref_t<R>>(call(each.pass()...));
+    }, passed);
+}
+
+}  // namespace openidl
+
+export namespace openidl {
+
+/// Calls `function' of `to', an object of another form of an interface, with `arguments' as that form takes them, and
+/// answers its result in this form. Where an argument or the result is not one thing in both forms, there is no such
+/// call: an adapter's author writes the function (SPEC.md, clause 7).
+template <class R, class S, class C, class... P, class To, class... A>
+    requires (sizeof...(P) == sizeof...(A)) && (passes<P, A>() && ...) && (returns<R, S>())
+R relay(S (C::*function)(P...), To& to, A&&... arguments) {
+    return relayed<R, S, P...>([&](auto&&... a) -> S { return (to.*function)(std::forward<decltype(a)>(a)...); },
+                               std::forward<A>(arguments)...);
+}
+template <class R, class S, class C, class... P, class To, class... A>
+    requires (sizeof...(P) == sizeof...(A)) && (passes<P, A>() && ...) && (returns<R, S>())
+R relay(S (C::*function)(P...) const, To& to, A&&... arguments) {
+    return relayed<R, S, P...>([&](auto&&... a) -> S { return (to.*function)(std::forward<decltype(a)>(a)...); },
+                               std::forward<A>(arguments)...);
+}
+
+}  // namespace openidl

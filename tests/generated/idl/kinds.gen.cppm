@@ -106,6 +106,202 @@ struct Probe_proxy final : ::kinds::Probe {
     auto nested() const -> openidl_r8 override;
 };
 }
+namespace kinds::openidl_generated {
+template <class Openidl_to> struct Sink_root : ::kinds::Sink {
+    using earlier = Openidl_to;
+    std::shared_ptr<Openidl_to> openidl_to;
+    explicit Sink_root(std::shared_ptr<Openidl_to> to) : openidl_to(std::move(to)) {}
+};
+using Sink_f1 = void(std::int32_t value);
+using Sink_r1 = decltype(std::declval<::kinds::Sink&>().put(::openidl::argument<Sink_f1, 0>()));
+struct Sink_probe1 { int put; };
+template <class T> struct Sink_lacks1 : T, Sink_probe1 {};
+template <class Openidl_to> inline constexpr int Sink_kind1 =
+    requires(Openidl_to& openidl_o) { ::openidl::relay<Sink_r1>(&Openidl_to::put, openidl_o, ::openidl::argument<Sink_f1, 0>()); } ? 1
+    : requires { &Sink_lacks1<Openidl_to>::put; } ? 0 : 2;
+template <class Openidl_base, int> struct Sink_from1 : Openidl_base { using Openidl_base::Openidl_base; };
+template <class Openidl_base> struct Sink_from1<Openidl_base, 1> : Openidl_base {
+    using Openidl_base::Openidl_base;
+    auto put(std::int32_t value) -> Sink_r1 override {
+        return ::openidl::relay<Sink_r1>(&Openidl_base::earlier::put, *this->openidl_to, value);
+    }
+};
+template <class Openidl_base> struct Sink_from1<Openidl_base, 2> : Openidl_base {
+    using Openidl_base::Openidl_base;
+    auto put(std::int32_t value) -> Sink_r1 override = 0;
+};
+using Sink_f2 = void();
+using Sink_r2 = decltype(std::declval<const ::kinds::Sink&>().total());
+struct Sink_probe2 { int total; };
+template <class T> struct Sink_lacks2 : T, Sink_probe2 {};
+template <class Openidl_to> inline constexpr int Sink_kind2 =
+    requires(Openidl_to& openidl_o) { ::openidl::relay<Sink_r2>(&Openidl_to::total, openidl_o); } ? 1
+    : requires { &Sink_lacks2<Openidl_to>::total; } ? 0 : 2;
+template <class Openidl_base, int> struct Sink_from2 : Openidl_base { using Openidl_base::Openidl_base; };
+template <class Openidl_base> struct Sink_from2<Openidl_base, 1> : Openidl_base {
+    using Openidl_base::Openidl_base;
+    auto total() const -> Sink_r2 override {
+        return ::openidl::relay<Sink_r2>(&Openidl_base::earlier::total, *this->openidl_to);
+    }
+};
+template <class Openidl_base> struct Sink_from2<Openidl_base, 2> : Openidl_base {
+    using Openidl_base::Openidl_base;
+    auto total() const -> Sink_r2 override = 0;
+};
+template <class Openidl_to> using Sink_from = Sink_from2<Sink_from1<Sink_root<Openidl_to>, Sink_kind1<Openidl_to>>, Sink_kind2<Openidl_to>>;
+}
+namespace kinds::openidl_generated {
+template <class Openidl_to> struct Probe_root : ::kinds::Probe {
+    using earlier = Openidl_to;
+    std::shared_ptr<Openidl_to> openidl_to;
+    explicit Probe_root(std::shared_ptr<Openidl_to> to) : openidl_to(std::move(to)) {}
+};
+using Probe_f1 = void(const Everything& given);
+using Probe_r1 = decltype(std::declval<::kinds::Probe&>().echo(::openidl::argument<Probe_f1, 0>()));
+struct Probe_probe1 { int echo; };
+template <class T> struct Probe_lacks1 : T, Probe_probe1 {};
+template <class Openidl_to> inline constexpr int Probe_kind1 =
+    requires(Openidl_to& openidl_o) { ::openidl::relay<Probe_r1>(&Openidl_to::echo, openidl_o, ::openidl::argument<Probe_f1, 0>()); } ? 1
+    : requires { &Probe_lacks1<Openidl_to>::echo; } ? 0 : 2;
+template <class Openidl_base, int> struct Probe_from1 : Openidl_base { using Openidl_base::Openidl_base; };
+template <class Openidl_base> struct Probe_from1<Openidl_base, 1> : Openidl_base {
+    using Openidl_base::Openidl_base;
+    auto echo(const Everything& given) -> Probe_r1 override {
+        return ::openidl::relay<Probe_r1>(&Openidl_base::earlier::echo, *this->openidl_to, given);
+    }
+};
+template <class Openidl_base> struct Probe_from1<Openidl_base, 2> : Openidl_base {
+    using Openidl_base::Openidl_base;
+    auto echo(const Everything& given) -> Probe_r1 override = 0;
+};
+using Probe_f2 = void(std::int32_t openidl_a0, std::int32_t second);
+using Probe_r2 = decltype(std::declval<const ::kinds::Probe&>().add(::openidl::argument<Probe_f2, 0>(), ::openidl::argument<Probe_f2, 1>()));
+struct Probe_probe2 { int add; };
+template <class T> struct Probe_lacks2 : T, Probe_probe2 {};
+template <class Openidl_to> inline constexpr int Probe_kind2 =
+    requires(Openidl_to& openidl_o) { ::openidl::relay<Probe_r2>(&Openidl_to::add, openidl_o, ::openidl::argument<Probe_f2, 0>(), ::openidl::argument<Probe_f2, 1>()); } ? 1
+    : requires { &Probe_lacks2<Openidl_to>::add; } ? 0 : 2;
+template <class Openidl_base, int> struct Probe_from2 : Openidl_base { using Openidl_base::Openidl_base; };
+template <class Openidl_base> struct Probe_from2<Openidl_base, 1> : Openidl_base {
+    using Openidl_base::Openidl_base;
+    auto add(std::int32_t openidl_a0, std::int32_t second) const -> Probe_r2 override {
+        return ::openidl::relay<Probe_r2>(&Openidl_base::earlier::add, *this->openidl_to, openidl_a0, second);
+    }
+};
+template <class Openidl_base> struct Probe_from2<Openidl_base, 2> : Openidl_base {
+    using Openidl_base::Openidl_base;
+    auto add(std::int32_t openidl_a0, std::int32_t second) const -> Probe_r2 override = 0;
+};
+using Probe_f3 = void(const std::string& first, const std::string& second);
+using Probe_r3 = decltype(std::declval<const ::kinds::Probe&>().add(::openidl::argument<Probe_f3, 0>(), ::openidl::argument<Probe_f3, 1>()));
+struct Probe_probe3 { int add; };
+template <class T> struct Probe_lacks3 : T, Probe_probe3 {};
+template <class Openidl_to> inline constexpr int Probe_kind3 =
+    requires(Openidl_to& openidl_o) { ::openidl::relay<Probe_r3>(&Openidl_to::add, openidl_o, ::openidl::argument<Probe_f3, 0>(), ::openidl::argument<Probe_f3, 1>()); } ? 1
+    : requires { &Probe_lacks3<Openidl_to>::add; } ? 0 : 2;
+template <class Openidl_base, int> struct Probe_from3 : Openidl_base { using Openidl_base::Openidl_base; };
+template <class Openidl_base> struct Probe_from3<Openidl_base, 1> : Openidl_base {
+    using Openidl_base::Openidl_base;
+    auto add(const std::string& first, const std::string& second) const -> Probe_r3 override {
+        return ::openidl::relay<Probe_r3>(&Openidl_base::earlier::add, *this->openidl_to, first, second);
+    }
+};
+template <class Openidl_base> struct Probe_from3<Openidl_base, 2> : Openidl_base {
+    using Openidl_base::Openidl_base;
+    auto add(const std::string& first, const std::string& second) const -> Probe_r3 override = 0;
+};
+using Probe_f4 = void(Sink& sink, std::vector<std::int32_t> values);
+using Probe_r4 = decltype(std::declval<::kinds::Probe&>().feed(::openidl::argument<Probe_f4, 0>(), ::openidl::argument<Probe_f4, 1>()));
+struct Probe_probe4 { int feed; };
+template <class T> struct Probe_lacks4 : T, Probe_probe4 {};
+template <class Openidl_to> inline constexpr int Probe_kind4 =
+    requires(Openidl_to& openidl_o) { ::openidl::relay<Probe_r4>(&Openidl_to::feed, openidl_o, ::openidl::argument<Probe_f4, 0>(), ::openidl::argument<Probe_f4, 1>()); } ? 1
+    : requires { &Probe_lacks4<Openidl_to>::feed; } ? 0 : 2;
+template <class Openidl_base, int> struct Probe_from4 : Openidl_base { using Openidl_base::Openidl_base; };
+template <class Openidl_base> struct Probe_from4<Openidl_base, 1> : Openidl_base {
+    using Openidl_base::Openidl_base;
+    auto feed(Sink& sink, std::vector<std::int32_t> values) -> Probe_r4 override {
+        return ::openidl::relay<Probe_r4>(&Openidl_base::earlier::feed, *this->openidl_to, sink, values);
+    }
+};
+template <class Openidl_base> struct Probe_from4<Openidl_base, 2> : Openidl_base {
+    using Openidl_base::Openidl_base;
+    auto feed(Sink& sink, std::vector<std::int32_t> values) -> Probe_r4 override = 0;
+};
+using Probe_f5 = void(const Sink& sink);
+using Probe_r5 = decltype(std::declval<::kinds::Probe&>().read(::openidl::argument<Probe_f5, 0>()));
+struct Probe_probe5 { int read; };
+template <class T> struct Probe_lacks5 : T, Probe_probe5 {};
+template <class Openidl_to> inline constexpr int Probe_kind5 =
+    requires(Openidl_to& openidl_o) { ::openidl::relay<Probe_r5>(&Openidl_to::read, openidl_o, ::openidl::argument<Probe_f5, 0>()); } ? 1
+    : requires { &Probe_lacks5<Openidl_to>::read; } ? 0 : 2;
+template <class Openidl_base, int> struct Probe_from5 : Openidl_base { using Openidl_base::Openidl_base; };
+template <class Openidl_base> struct Probe_from5<Openidl_base, 1> : Openidl_base {
+    using Openidl_base::Openidl_base;
+    auto read(const Sink& sink) -> Probe_r5 override {
+        return ::openidl::relay<Probe_r5>(&Openidl_base::earlier::read, *this->openidl_to, sink);
+    }
+};
+template <class Openidl_base> struct Probe_from5<Openidl_base, 2> : Openidl_base {
+    using Openidl_base::Openidl_base;
+    auto read(const Sink& sink) -> Probe_r5 override = 0;
+};
+using Probe_f6 = void(openidl::Buffer memory);
+using Probe_r6 = decltype(std::declval<::kinds::Probe&>().twice(::openidl::argument<Probe_f6, 0>()));
+struct Probe_probe6 { int twice; };
+template <class T> struct Probe_lacks6 : T, Probe_probe6 {};
+template <class Openidl_to> inline constexpr int Probe_kind6 =
+    requires(Openidl_to& openidl_o) { ::openidl::relay<Probe_r6>(&Openidl_to::twice, openidl_o, ::openidl::argument<Probe_f6, 0>()); } ? 1
+    : requires { &Probe_lacks6<Openidl_to>::twice; } ? 0 : 2;
+template <class Openidl_base, int> struct Probe_from6 : Openidl_base { using Openidl_base::Openidl_base; };
+template <class Openidl_base> struct Probe_from6<Openidl_base, 1> : Openidl_base {
+    using Openidl_base::Openidl_base;
+    auto twice(openidl::Buffer memory) -> Probe_r6 override {
+        return ::openidl::relay<Probe_r6>(&Openidl_base::earlier::twice, *this->openidl_to, memory);
+    }
+};
+template <class Openidl_base> struct Probe_from6<Openidl_base, 2> : Openidl_base {
+    using Openidl_base::Openidl_base;
+    auto twice(openidl::Buffer memory) -> Probe_r6 override = 0;
+};
+using Probe_f7 = void(std::int32_t which);
+using Probe_r7 = decltype(std::declval<::kinds::Probe&>().fail(::openidl::argument<Probe_f7, 0>()));
+struct Probe_probe7 { int fail; };
+template <class T> struct Probe_lacks7 : T, Probe_probe7 {};
+template <class Openidl_to> inline constexpr int Probe_kind7 =
+    requires(Openidl_to& openidl_o) { ::openidl::relay<Probe_r7>(&Openidl_to::fail, openidl_o, ::openidl::argument<Probe_f7, 0>()); } ? 1
+    : requires { &Probe_lacks7<Openidl_to>::fail; } ? 0 : 2;
+template <class Openidl_base, int> struct Probe_from7 : Openidl_base { using Openidl_base::Openidl_base; };
+template <class Openidl_base> struct Probe_from7<Openidl_base, 1> : Openidl_base {
+    using Openidl_base::Openidl_base;
+    auto fail(std::int32_t which) -> Probe_r7 override {
+        return ::openidl::relay<Probe_r7>(&Openidl_base::earlier::fail, *this->openidl_to, which);
+    }
+};
+template <class Openidl_base> struct Probe_from7<Openidl_base, 2> : Openidl_base {
+    using Openidl_base::Openidl_base;
+    auto fail(std::int32_t which) -> Probe_r7 override = 0;
+};
+using Probe_f8 = void();
+using Probe_r8 = decltype(std::declval<const ::kinds::Probe&>().nested());
+struct Probe_probe8 { int nested; };
+template <class T> struct Probe_lacks8 : T, Probe_probe8 {};
+template <class Openidl_to> inline constexpr int Probe_kind8 =
+    requires(Openidl_to& openidl_o) { ::openidl::relay<Probe_r8>(&Openidl_to::nested, openidl_o); } ? 1
+    : requires { &Probe_lacks8<Openidl_to>::nested; } ? 0 : 2;
+template <class Openidl_base, int> struct Probe_from8 : Openidl_base { using Openidl_base::Openidl_base; };
+template <class Openidl_base> struct Probe_from8<Openidl_base, 1> : Openidl_base {
+    using Openidl_base::Openidl_base;
+    auto nested() const -> Probe_r8 override {
+        return ::openidl::relay<Probe_r8>(&Openidl_base::earlier::nested, *this->openidl_to);
+    }
+};
+template <class Openidl_base> struct Probe_from8<Openidl_base, 2> : Openidl_base {
+    using Openidl_base::Openidl_base;
+    auto nested() const -> Probe_r8 override = 0;
+};
+template <class Openidl_to> using Probe_from = Probe_from8<Probe_from7<Probe_from6<Probe_from5<Probe_from4<Probe_from3<Probe_from2<Probe_from1<Probe_root<Openidl_to>, Probe_kind1<Openidl_to>>, Probe_kind2<Openidl_to>>, Probe_kind3<Openidl_to>>, Probe_kind4<Openidl_to>>, Probe_kind5<Openidl_to>>, Probe_kind6<Openidl_to>>, Probe_kind7<Openidl_to>>, Probe_kind8<Openidl_to>>;
+}
 template <> struct openidl::Value<::kinds::Numbers> {
     static constexpr std::string_view name = "kinds::Numbers";
     static constexpr auto fields = std::tuple{ &::kinds::Numbers::flag, &::kinds::Numbers::letter, &::kinds::Numbers::tiny, &::kinds::Numbers::byte, &::kinds::Numbers::small, &::kinds::Numbers::medium, &::kinds::Numbers::large, &::kinds::Numbers::count, &::kinds::Numbers::ratio, &::kinds::Numbers::exact };
@@ -161,6 +357,8 @@ template <> struct openidl::Functions<::kinds::Probe> {
 template <> struct openidl::Interface<::kinds::Sink> {
     using Proxy = ::kinds::openidl_generated::Sink_proxy;
     static constexpr const char* name = "kinds::Sink";
+    template <class Openidl_to> using From = ::kinds::openidl_generated::Sink_from<Openidl_to>;
+    static constexpr bool forwards = true;
     static constexpr const char* description = ::openidl::description<::kinds::Sink>.data();
     static constexpr std::array<std::string_view, 1> blocks{ "kinds::Sink" };
     static constexpr std::uint32_t layout[] = {
@@ -172,6 +370,8 @@ template <> struct openidl::Interface<::kinds::Sink> {
 template <> struct openidl::Interface<::kinds::Probe> {
     using Proxy = ::kinds::openidl_generated::Probe_proxy;
     static constexpr const char* name = "kinds::Probe";
+    template <class Openidl_to> using From = ::kinds::openidl_generated::Probe_from<Openidl_to>;
+    static constexpr bool forwards = false;
     static constexpr const char* description = ::openidl::description<::kinds::Probe, ::kinds::Colour, ::kinds::Level, ::kinds::Sink, ::kinds::Everything, ::kinds::Numbers, ::kinds::Point, ::kinds::Tree>.data();
     static constexpr std::array<std::string_view, 8> blocks{ "kinds::Probe", "kinds::Colour", "kinds::Level", "kinds::Sink", "kinds::Everything", "kinds::Numbers", "kinds::Point", "kinds::Tree" };
     static constexpr std::uint32_t layout[] = {

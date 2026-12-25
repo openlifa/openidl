@@ -41,6 +41,76 @@ struct Shape_proxy final : ::acme::Shape {
     auto describe(const Size& at, Log& log) -> openidl_r2 override;
 };
 }
+namespace acme::openidl_generated {
+template <class Openidl_to> struct Log_root : ::acme::Log {
+    using earlier = Openidl_to;
+    std::shared_ptr<Openidl_to> openidl_to;
+    explicit Log_root(std::shared_ptr<Openidl_to> to) : openidl_to(std::move(to)) {}
+};
+using Log_f1 = void(const std::string& text);
+using Log_r1 = decltype(std::declval<::acme::Log&>().line(::openidl::argument<Log_f1, 0>()));
+struct Log_probe1 { int line; };
+template <class T> struct Log_lacks1 : T, Log_probe1 {};
+template <class Openidl_to> inline constexpr int Log_kind1 =
+    requires(Openidl_to& openidl_o) { ::openidl::relay<Log_r1>(&Openidl_to::line, openidl_o, ::openidl::argument<Log_f1, 0>()); } ? 1
+    : requires { &Log_lacks1<Openidl_to>::line; } ? 0 : 2;
+template <class Openidl_base, int> struct Log_from1 : Openidl_base { using Openidl_base::Openidl_base; };
+template <class Openidl_base> struct Log_from1<Openidl_base, 1> : Openidl_base {
+    using Openidl_base::Openidl_base;
+    auto line(const std::string& text) -> Log_r1 override {
+        return ::openidl::relay<Log_r1>(&Openidl_base::earlier::line, *this->openidl_to, text);
+    }
+};
+template <class Openidl_base> struct Log_from1<Openidl_base, 2> : Openidl_base {
+    using Openidl_base::Openidl_base;
+    auto line(const std::string& text) -> Log_r1 override = 0;
+};
+template <class Openidl_to> using Log_from = Log_from1<Log_root<Openidl_to>, Log_kind1<Openidl_to>>;
+}
+namespace acme::openidl_generated {
+template <class Openidl_to> struct Shape_root : ::acme::Shape {
+    using earlier = Openidl_to;
+    std::shared_ptr<Openidl_to> openidl_to;
+    explicit Shape_root(std::shared_ptr<Openidl_to> to) : openidl_to(std::move(to)) {}
+};
+using Shape_f1 = void();
+using Shape_r1 = decltype(std::declval<const ::acme::Shape&>().size());
+struct Shape_probe1 { int size; };
+template <class T> struct Shape_lacks1 : T, Shape_probe1 {};
+template <class Openidl_to> inline constexpr int Shape_kind1 =
+    requires(Openidl_to& openidl_o) { ::openidl::relay<Shape_r1>(&Openidl_to::size, openidl_o); } ? 1
+    : requires { &Shape_lacks1<Openidl_to>::size; } ? 0 : 2;
+template <class Openidl_base, int> struct Shape_from1 : Openidl_base { using Openidl_base::Openidl_base; };
+template <class Openidl_base> struct Shape_from1<Openidl_base, 1> : Openidl_base {
+    using Openidl_base::Openidl_base;
+    auto size() const -> Shape_r1 override {
+        return ::openidl::relay<Shape_r1>(&Openidl_base::earlier::size, *this->openidl_to);
+    }
+};
+template <class Openidl_base> struct Shape_from1<Openidl_base, 2> : Openidl_base {
+    using Openidl_base::Openidl_base;
+    auto size() const -> Shape_r1 override = 0;
+};
+using Shape_f2 = void(const Size& at, Log& log);
+using Shape_r2 = decltype(std::declval<::acme::Shape&>().describe(::openidl::argument<Shape_f2, 0>(), ::openidl::argument<Shape_f2, 1>()));
+struct Shape_probe2 { int describe; };
+template <class T> struct Shape_lacks2 : T, Shape_probe2 {};
+template <class Openidl_to> inline constexpr int Shape_kind2 =
+    requires(Openidl_to& openidl_o) { ::openidl::relay<Shape_r2>(&Openidl_to::describe, openidl_o, ::openidl::argument<Shape_f2, 0>(), ::openidl::argument<Shape_f2, 1>()); } ? 1
+    : requires { &Shape_lacks2<Openidl_to>::describe; } ? 0 : 2;
+template <class Openidl_base, int> struct Shape_from2 : Openidl_base { using Openidl_base::Openidl_base; };
+template <class Openidl_base> struct Shape_from2<Openidl_base, 1> : Openidl_base {
+    using Openidl_base::Openidl_base;
+    auto describe(const Size& at, Log& log) -> Shape_r2 override {
+        return ::openidl::relay<Shape_r2>(&Openidl_base::earlier::describe, *this->openidl_to, at, log);
+    }
+};
+template <class Openidl_base> struct Shape_from2<Openidl_base, 2> : Openidl_base {
+    using Openidl_base::Openidl_base;
+    auto describe(const Size& at, Log& log) -> Shape_r2 override = 0;
+};
+template <class Openidl_to> using Shape_from = Shape_from2<Shape_from1<Shape_root<Openidl_to>, Shape_kind1<Openidl_to>>, Shape_kind2<Openidl_to>>;
+}
 template <> struct openidl::Value<::acme::Size> {
     static constexpr std::string_view name = "acme::Size";
     static constexpr auto fields = std::tuple{ &::acme::Size::width };
@@ -64,6 +134,8 @@ template <> struct openidl::Functions<::acme::Shape> {
 template <> struct openidl::Interface<::acme::Log> {
     using Proxy = ::acme::openidl_generated::Log_proxy;
     static constexpr const char* name = "acme::Log";
+    template <class Openidl_to> using From = ::acme::openidl_generated::Log_from<Openidl_to>;
+    static constexpr bool forwards = true;
     static constexpr const char* description = ::openidl::description<::acme::Log>.data();
     static constexpr std::array<std::string_view, 1> blocks{ "acme::Log" };
     static constexpr std::uint32_t layout[] = {
@@ -75,6 +147,8 @@ template <> struct openidl::Interface<::acme::Log> {
 template <> struct openidl::Interface<::acme::Shape> {
     using Proxy = ::acme::openidl_generated::Shape_proxy;
     static constexpr const char* name = "acme::Shape";
+    template <class Openidl_to> using From = ::acme::openidl_generated::Shape_from<Openidl_to>;
+    static constexpr bool forwards = true;
     static constexpr const char* description = ::openidl::description<::acme::Shape, ::acme::Log, ::acme::Size>.data();
     static constexpr std::array<std::string_view, 3> blocks{ "acme::Shape", "acme::Log", "acme::Size" };
     static constexpr std::uint32_t layout[] = {

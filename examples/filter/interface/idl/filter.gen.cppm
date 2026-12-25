@@ -35,6 +35,76 @@ struct Filter_proxy final : ::acme::Filter {
     auto apply(const Image& in, double strength, Log& log) -> openidl_r2 override;
 };
 }
+namespace acme::openidl_generated {
+template <class Openidl_to> struct Log_root : ::acme::Log {
+    using earlier = Openidl_to;
+    std::shared_ptr<Openidl_to> openidl_to;
+    explicit Log_root(std::shared_ptr<Openidl_to> to) : openidl_to(std::move(to)) {}
+};
+using Log_f1 = void(const std::string& text);
+using Log_r1 = decltype(std::declval<::acme::Log&>().line(::openidl::argument<Log_f1, 0>()));
+struct Log_probe1 { int line; };
+template <class T> struct Log_lacks1 : T, Log_probe1 {};
+template <class Openidl_to> inline constexpr int Log_kind1 =
+    requires(Openidl_to& openidl_o) { ::openidl::relay<Log_r1>(&Openidl_to::line, openidl_o, ::openidl::argument<Log_f1, 0>()); } ? 1
+    : requires { &Log_lacks1<Openidl_to>::line; } ? 0 : 2;
+template <class Openidl_base, int> struct Log_from1 : Openidl_base { using Openidl_base::Openidl_base; };
+template <class Openidl_base> struct Log_from1<Openidl_base, 1> : Openidl_base {
+    using Openidl_base::Openidl_base;
+    auto line(const std::string& text) -> Log_r1 override {
+        return ::openidl::relay<Log_r1>(&Openidl_base::earlier::line, *this->openidl_to, text);
+    }
+};
+template <class Openidl_base> struct Log_from1<Openidl_base, 2> : Openidl_base {
+    using Openidl_base::Openidl_base;
+    auto line(const std::string& text) -> Log_r1 override = 0;
+};
+template <class Openidl_to> using Log_from = Log_from1<Log_root<Openidl_to>, Log_kind1<Openidl_to>>;
+}
+namespace acme::openidl_generated {
+template <class Openidl_to> struct Filter_root : ::acme::Filter {
+    using earlier = Openidl_to;
+    std::shared_ptr<Openidl_to> openidl_to;
+    explicit Filter_root(std::shared_ptr<Openidl_to> to) : openidl_to(std::move(to)) {}
+};
+using Filter_f1 = void();
+using Filter_r1 = decltype(std::declval<const ::acme::Filter&>().name());
+struct Filter_probe1 { int name; };
+template <class T> struct Filter_lacks1 : T, Filter_probe1 {};
+template <class Openidl_to> inline constexpr int Filter_kind1 =
+    requires(Openidl_to& openidl_o) { ::openidl::relay<Filter_r1>(&Openidl_to::name, openidl_o); } ? 1
+    : requires { &Filter_lacks1<Openidl_to>::name; } ? 0 : 2;
+template <class Openidl_base, int> struct Filter_from1 : Openidl_base { using Openidl_base::Openidl_base; };
+template <class Openidl_base> struct Filter_from1<Openidl_base, 1> : Openidl_base {
+    using Openidl_base::Openidl_base;
+    auto name() const -> Filter_r1 override {
+        return ::openidl::relay<Filter_r1>(&Openidl_base::earlier::name, *this->openidl_to);
+    }
+};
+template <class Openidl_base> struct Filter_from1<Openidl_base, 2> : Openidl_base {
+    using Openidl_base::Openidl_base;
+    auto name() const -> Filter_r1 override = 0;
+};
+using Filter_f2 = void(const Image& in, double strength, Log& log);
+using Filter_r2 = decltype(std::declval<::acme::Filter&>().apply(::openidl::argument<Filter_f2, 0>(), ::openidl::argument<Filter_f2, 1>(), ::openidl::argument<Filter_f2, 2>()));
+struct Filter_probe2 { int apply; };
+template <class T> struct Filter_lacks2 : T, Filter_probe2 {};
+template <class Openidl_to> inline constexpr int Filter_kind2 =
+    requires(Openidl_to& openidl_o) { ::openidl::relay<Filter_r2>(&Openidl_to::apply, openidl_o, ::openidl::argument<Filter_f2, 0>(), ::openidl::argument<Filter_f2, 1>(), ::openidl::argument<Filter_f2, 2>()); } ? 1
+    : requires { &Filter_lacks2<Openidl_to>::apply; } ? 0 : 2;
+template <class Openidl_base, int> struct Filter_from2 : Openidl_base { using Openidl_base::Openidl_base; };
+template <class Openidl_base> struct Filter_from2<Openidl_base, 1> : Openidl_base {
+    using Openidl_base::Openidl_base;
+    auto apply(const Image& in, double strength, Log& log) -> Filter_r2 override {
+        return ::openidl::relay<Filter_r2>(&Openidl_base::earlier::apply, *this->openidl_to, in, strength, log);
+    }
+};
+template <class Openidl_base> struct Filter_from2<Openidl_base, 2> : Openidl_base {
+    using Openidl_base::Openidl_base;
+    auto apply(const Image& in, double strength, Log& log) -> Filter_r2 override = 0;
+};
+template <class Openidl_to> using Filter_from = Filter_from2<Filter_from1<Filter_root<Openidl_to>, Filter_kind1<Openidl_to>>, Filter_kind2<Openidl_to>>;
+}
 template <> struct openidl::Value<::acme::Image> {
     static constexpr std::string_view name = "acme::Image";
     static constexpr auto fields = std::tuple{ &::acme::Image::width, &::acme::Image::height, &::acme::Image::pixels };
@@ -58,6 +128,8 @@ template <> struct openidl::Functions<::acme::Filter> {
 template <> struct openidl::Interface<::acme::Log> {
     using Proxy = ::acme::openidl_generated::Log_proxy;
     static constexpr const char* name = "acme::Log";
+    template <class Openidl_to> using From = ::acme::openidl_generated::Log_from<Openidl_to>;
+    static constexpr bool forwards = true;
     static constexpr const char* description = ::openidl::description<::acme::Log>.data();
     static constexpr std::array<std::string_view, 1> blocks{ "acme::Log" };
     static constexpr std::uint32_t layout[] = {
@@ -69,6 +141,8 @@ template <> struct openidl::Interface<::acme::Log> {
 template <> struct openidl::Interface<::acme::Filter> {
     using Proxy = ::acme::openidl_generated::Filter_proxy;
     static constexpr const char* name = "acme::Filter";
+    template <class Openidl_to> using From = ::acme::openidl_generated::Filter_from<Openidl_to>;
+    static constexpr bool forwards = true;
     static constexpr const char* description = ::openidl::description<::acme::Filter, ::acme::Log, ::acme::Image>.data();
     static constexpr std::array<std::string_view, 3> blocks{ "acme::Filter", "acme::Log", "acme::Image" };
     static constexpr std::uint32_t layout[] = {

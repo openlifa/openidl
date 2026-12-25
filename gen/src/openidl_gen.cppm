@@ -29,6 +29,9 @@ export namespace mcpp::openlifa::openidl_gen {
 struct options {
     std::string source;        // the author's module interface unit, relative to the package root
     std::string carried = {};  // what the package carries; empty: `<name>.gen.cppm' beside the source
+    // An earlier form of an interface, kept beside the current one (openidl SPEC 7): its declarations are in the
+    // namespace `declared_in' and its description states their names as of `stated_as'.
+    std::string declared_in = {}, stated_as = {};
 };
 
 // 0 when the module is part of the build (or a payload is being installed, after
@@ -135,7 +138,7 @@ struct made {
 // The module of the interface in `file'. `path' is what the generated text calls
 // the author's file and `own' what it calls itself.
 made generated(const source& file, const module_facts& facts, const compiler& gxx, const fs::path& scratch,
-               std::string_view named_as, std::string_view path, std::string_view own) {
+               std::string_view named_as, std::string_view path, std::string_view own, const renaming& as = {}) {
     made result;
     if (!facts.refusals.empty()) {
         result.refused = facts.refusals;
@@ -151,7 +154,7 @@ made generated(const source& file, const module_facts& facts, const compiler& gx
         result.refused = read.refusals;
         return result;
     }
-    auto text = module_text(file, facts, read, path, own);
+    auto text = module_text(file, facts, read, path, own, as);
     if (text) result.module = std::move(*text);
     else result.refused = text.error();
     return result;
@@ -252,7 +255,8 @@ int generate(const options& asked) {
         return 1;
     }
     const auto carried = text_of(carried_path);
-    const bool current = carried && made_from(*carried) == file.text;
+    const renaming as{ asked.declared_in, asked.stated_as };
+    const bool current = carried && made_from(*carried, as) == file.text;
     const auto use = [&](const std::string& module) {
         if (!write(out_file, placed(module, path, source_path, own, out_file))) {
             std::println(std::cerr, "error: openidl: cannot write {}", out_file.generic_string());
@@ -280,7 +284,7 @@ int generate(const options& asked) {
         std::println(std::cerr, "error: openidl: the index's GCC 16 is not installed");
         return 1;
     }
-    const made result = generated(file, facts, *gxx, out, source_path.generic_string(), path, own);
+    const made result = generated(file, facts, *gxx, out, source_path.generic_string(), path, own, as);
     if (!result.failed.empty()) {
         std::println(std::cerr, "error: openidl: {} does not compile as a description:\n{}", path, result.failed);
         return 1;

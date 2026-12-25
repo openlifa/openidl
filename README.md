@@ -74,6 +74,11 @@ type, any other as `openidl::Failed`, and a side that has ended as `openidl::End
 interface are compared once, before the first call (`openidl::compare`), and functions and fields added at
 the end then work in both directions. [`examples/filter`](examples/filter) is the whole of it.
 
+A change that is no addition is another interface. Its package may answer for the earlier one: the declarations
+as they were released, kept in a namespace of their own, and an adapter generated from the current interface,
+`openidl::Interface<I>::From<E>`, which forwards what did not change and leaves pure what the author has to
+write ([SPEC.md, clause 7.1](SPEC.md#71-earlier-forms)).
+
 ## In this repository
 
 | | |

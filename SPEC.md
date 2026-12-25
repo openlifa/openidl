@@ -259,11 +259,27 @@ Before the first call one side has both descriptions and compares them:
 
 An enumerator one side does not have reaches it as the integer it is.
 
+### 7.1 Earlier forms
+
+A change that clause 7 does not allow makes another interface, and the two have different descriptions. The package of
+the later one may answer for the earlier one:
+
+1. The earlier declarations are kept beside the current ones, in a namespace of their own. Their description states
+   each name of that namespace as of the current one, so that it is the description they were released with.
+2. For each earlier form there is a class that derives from the current interface and forwards to an object of the
+   earlier one. The package states these classes as `openidl::Earlier<I>::forms`, and a side that is told of them
+   opens what has the current form and, else, what has one of the earlier.
+3. A function is forwarded where the earlier form has one of its name that takes and answers the same: values of the
+   same fields and enumerators under the same names, and borrowed interfaces of one description. Where the earlier
+   form has a function of the name that does not, the adapter's author writes it, and a class that leaves it out is not
+   complete. Where the earlier form has none of the name, the function's default answers, as for one that was added.
+
 ## 8. What is generated
 
 | Product | For | Since |
 |---|---|---|
 | The module of the interface: its declarations as they were written, and beside them `openidl::Interface<I>`, which has the description, the layout, and both halves of a call | both sides of a boundary | 0.2, for a class |
+| `openidl::Interface<I>::From<E>`: the adapter of the interface `I` over another form `E` of it (7.1) | an interface package that answers for an earlier form | 0.2 |
 | A concept, an implementation of which is in the same program | an implementation without encoding | stated |
 | C header | an implementation written in C | stated |
 | JSON projection | agents, tools | stated |
