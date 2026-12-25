@@ -31,10 +31,10 @@ sources = []
 kind = "lib"
 
 [dependencies]
-openlifa.openidl = "0.2.0"
+openlifa.openidl = "0.2.1"
 
 [build-dependencies]
-openlifa.openidl-gen = "0.2.0"
+openlifa.openidl-gen = "0.2.1"
 ```
 
 ```cpp

@@ -60,7 +60,7 @@ struct Probe {
 };
 }
 
-// openidl-gen 0.2.0: what follows is generated from the declarations above; do not edit.
+// openidl-gen 0.2.1: what follows is generated from the declarations above; do not edit.
 #line 65 "idl/kinds.gen.cppm"
 namespace kinds::openidl_generated {
 struct Sink_proxy final : ::kinds::Sink {
@@ -123,7 +123,9 @@ template <class Openidl_base, int> struct Sink_from1 : Openidl_base { using Open
 template <class Openidl_base> struct Sink_from1<Openidl_base, 1> : Openidl_base {
     using Openidl_base::Openidl_base;
     auto put(std::int32_t value) -> Sink_r1 override {
-        return ::openidl::relay<Sink_r1>(&Openidl_base::earlier::put, *this->openidl_to, value);
+        return ::openidl::relay_as<Sink_r1, decltype(&Openidl_base::earlier::put)>(
+            [this](auto&&... openidl_a) -> decltype(auto) {
+                return this->openidl_to->put(std::forward<decltype(openidl_a)>(openidl_a)...); }, value);
     }
 };
 template <class Openidl_base> struct Sink_from1<Openidl_base, 2> : Openidl_base {
@@ -141,7 +143,9 @@ template <class Openidl_base, int> struct Sink_from2 : Openidl_base { using Open
 template <class Openidl_base> struct Sink_from2<Openidl_base, 1> : Openidl_base {
     using Openidl_base::Openidl_base;
     auto total() const -> Sink_r2 override {
-        return ::openidl::relay<Sink_r2>(&Openidl_base::earlier::total, *this->openidl_to);
+        return ::openidl::relay_as<Sink_r2, decltype(&Openidl_base::earlier::total)>(
+            [this](auto&&... openidl_a) -> decltype(auto) {
+                return this->openidl_to->total(std::forward<decltype(openidl_a)>(openidl_a)...); });
     }
 };
 template <class Openidl_base> struct Sink_from2<Openidl_base, 2> : Openidl_base {
@@ -167,7 +171,9 @@ template <class Openidl_base, int> struct Probe_from1 : Openidl_base { using Ope
 template <class Openidl_base> struct Probe_from1<Openidl_base, 1> : Openidl_base {
     using Openidl_base::Openidl_base;
     auto echo(const Everything& given) -> Probe_r1 override {
-        return ::openidl::relay<Probe_r1>(&Openidl_base::earlier::echo, *this->openidl_to, given);
+        return ::openidl::relay_as<Probe_r1, decltype(&Openidl_base::earlier::echo)>(
+            [this](auto&&... openidl_a) -> decltype(auto) {
+                return this->openidl_to->echo(std::forward<decltype(openidl_a)>(openidl_a)...); }, given);
     }
 };
 template <class Openidl_base> struct Probe_from1<Openidl_base, 2> : Openidl_base {
@@ -185,7 +191,9 @@ template <class Openidl_base, int> struct Probe_from2 : Openidl_base { using Ope
 template <class Openidl_base> struct Probe_from2<Openidl_base, 1> : Openidl_base {
     using Openidl_base::Openidl_base;
     auto add(std::int32_t openidl_a0, std::int32_t second) const -> Probe_r2 override {
-        return ::openidl::relay<Probe_r2>(&Openidl_base::earlier::add, *this->openidl_to, openidl_a0, second);
+        return ::openidl::relay_as<Probe_r2, decltype(&Openidl_base::earlier::add)>(
+            [this](auto&&... openidl_a) -> decltype(auto) {
+                return this->openidl_to->add(std::forward<decltype(openidl_a)>(openidl_a)...); }, openidl_a0, second);
     }
 };
 template <class Openidl_base> struct Probe_from2<Openidl_base, 2> : Openidl_base {
@@ -203,7 +211,9 @@ template <class Openidl_base, int> struct Probe_from3 : Openidl_base { using Ope
 template <class Openidl_base> struct Probe_from3<Openidl_base, 1> : Openidl_base {
     using Openidl_base::Openidl_base;
     auto add(const std::string& first, const std::string& second) const -> Probe_r3 override {
-        return ::openidl::relay<Probe_r3>(&Openidl_base::earlier::add, *this->openidl_to, first, second);
+        return ::openidl::relay_as<Probe_r3, decltype(&Openidl_base::earlier::add)>(
+            [this](auto&&... openidl_a) -> decltype(auto) {
+                return this->openidl_to->add(std::forward<decltype(openidl_a)>(openidl_a)...); }, first, second);
     }
 };
 template <class Openidl_base> struct Probe_from3<Openidl_base, 2> : Openidl_base {
@@ -221,7 +231,9 @@ template <class Openidl_base, int> struct Probe_from4 : Openidl_base { using Ope
 template <class Openidl_base> struct Probe_from4<Openidl_base, 1> : Openidl_base {
     using Openidl_base::Openidl_base;
     auto feed(Sink& sink, std::vector<std::int32_t> values) -> Probe_r4 override {
-        return ::openidl::relay<Probe_r4>(&Openidl_base::earlier::feed, *this->openidl_to, sink, values);
+        return ::openidl::relay_as<Probe_r4, decltype(&Openidl_base::earlier::feed)>(
+            [this](auto&&... openidl_a) -> decltype(auto) {
+                return this->openidl_to->feed(std::forward<decltype(openidl_a)>(openidl_a)...); }, sink, values);
     }
 };
 template <class Openidl_base> struct Probe_from4<Openidl_base, 2> : Openidl_base {
@@ -239,7 +251,9 @@ template <class Openidl_base, int> struct Probe_from5 : Openidl_base { using Ope
 template <class Openidl_base> struct Probe_from5<Openidl_base, 1> : Openidl_base {
     using Openidl_base::Openidl_base;
     auto read(const Sink& sink) -> Probe_r5 override {
-        return ::openidl::relay<Probe_r5>(&Openidl_base::earlier::read, *this->openidl_to, sink);
+        return ::openidl::relay_as<Probe_r5, decltype(&Openidl_base::earlier::read)>(
+            [this](auto&&... openidl_a) -> decltype(auto) {
+                return this->openidl_to->read(std::forward<decltype(openidl_a)>(openidl_a)...); }, sink);
     }
 };
 template <class Openidl_base> struct Probe_from5<Openidl_base, 2> : Openidl_base {
@@ -257,7 +271,9 @@ template <class Openidl_base, int> struct Probe_from6 : Openidl_base { using Ope
 template <class Openidl_base> struct Probe_from6<Openidl_base, 1> : Openidl_base {
     using Openidl_base::Openidl_base;
     auto twice(openidl::Buffer memory) -> Probe_r6 override {
-        return ::openidl::relay<Probe_r6>(&Openidl_base::earlier::twice, *this->openidl_to, memory);
+        return ::openidl::relay_as<Probe_r6, decltype(&Openidl_base::earlier::twice)>(
+            [this](auto&&... openidl_a) -> decltype(auto) {
+                return this->openidl_to->twice(std::forward<decltype(openidl_a)>(openidl_a)...); }, memory);
     }
 };
 template <class Openidl_base> struct Probe_from6<Openidl_base, 2> : Openidl_base {
@@ -275,7 +291,9 @@ template <class Openidl_base, int> struct Probe_from7 : Openidl_base { using Ope
 template <class Openidl_base> struct Probe_from7<Openidl_base, 1> : Openidl_base {
     using Openidl_base::Openidl_base;
     auto fail(std::int32_t which) -> Probe_r7 override {
-        return ::openidl::relay<Probe_r7>(&Openidl_base::earlier::fail, *this->openidl_to, which);
+        return ::openidl::relay_as<Probe_r7, decltype(&Openidl_base::earlier::fail)>(
+            [this](auto&&... openidl_a) -> decltype(auto) {
+                return this->openidl_to->fail(std::forward<decltype(openidl_a)>(openidl_a)...); }, which);
     }
 };
 template <class Openidl_base> struct Probe_from7<Openidl_base, 2> : Openidl_base {
@@ -293,7 +311,9 @@ template <class Openidl_base, int> struct Probe_from8 : Openidl_base { using Ope
 template <class Openidl_base> struct Probe_from8<Openidl_base, 1> : Openidl_base {
     using Openidl_base::Openidl_base;
     auto nested() const -> Probe_r8 override {
-        return ::openidl::relay<Probe_r8>(&Openidl_base::earlier::nested, *this->openidl_to);
+        return ::openidl::relay_as<Probe_r8, decltype(&Openidl_base::earlier::nested)>(
+            [this](auto&&... openidl_a) -> decltype(auto) {
+                return this->openidl_to->nested(std::forward<decltype(openidl_a)>(openidl_a)...); });
     }
 };
 template <class Openidl_base> struct Probe_from8<Openidl_base, 2> : Openidl_base {

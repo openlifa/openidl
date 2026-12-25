@@ -859,6 +859,19 @@ template <class R, class S, class... P, class Call, class... A> R relayed(Call&&
     }, passed);
 }
 
+// A member function's type without its class: its result and what it takes.
+template <class S, class C, class... P> std::type_identity<S(P...)> declared(S (C::*)(P...));
+template <class S, class C, class... P> std::type_identity<S(P...)> declared(S (C::*)(P...) const);
+
+template <class R, class F> struct Relay;
+template <class R, class S, class... P> struct Relay<R, S(P...)> {
+    template <class Call, class... A>
+        requires (sizeof...(P) == sizeof...(A)) && (passes<P, A>() && ...) && (returns<R, S>())
+    static R by(Call&& call, A&&... arguments) {
+        return relayed<R, S, P...>(std::forward<Call>(call), std::forward<A>(arguments)...);
+    }
+};
+
 }  // namespace openidl
 
 export namespace openidl {
@@ -877,6 +890,13 @@ template <class R, class S, class C, class... P, class To, class... A>
 R relay(S (C::*function)(P...) const, To& to, A&&... arguments) {
     return relayed<R, S, P...>([&](auto&&... a) -> S { return (to.*function)(std::forward<decltype(a)>(a)...); },
                                std::forward<A>(arguments)...);
+}
+
+/// `relay' of a function that is known by its type alone, `F', and that `call' calls. An adapter calls its functions this
+/// way: for the ABI of MSVC clang 23.1.3 ends on the address of a virtual function of another module that answers a class.
+template <class R, class F, class Call, class... A> R relay_as(Call&& call, A&&... arguments) {
+    return Relay<R, typename decltype(declared(std::declval<F>()))::type>::by(std::forward<Call>(call),
+                                                                            std::forward<A>(arguments)...);
 }
 
 }  // namespace openidl
