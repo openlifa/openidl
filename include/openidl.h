@@ -11,6 +11,9 @@ extern "C" {
 /* The convention of openkal's images (openkal, clause 12.2): System V's on x86-64, whatever the system's. */
 #if defined(__x86_64__) && defined(_WIN32)
 #define OPENIDL_CALL __attribute__((sysv_abi))
+#elif defined(_M_X64) && !defined(__x86_64__)
+#error "openidl.h: MSVC cannot declare System V's convention, which a side's function has on x86-64. Compile what includes this header with clang or GCC."
+#define OPENIDL_CALL
 #else
 #define OPENIDL_CALL
 #endif
