@@ -7,11 +7,12 @@
 //     import mcpp.openlifa.openidl_gen;
 //     int main() { return mcpp::openlifa::openidl_gen::generate("idl/filter.cppm"); }
 //
-// The declarations are read by the reflection of GCC 16, the index's, on Linux
-// and on Windows. The package carries what was generated beside them
-// (`idl/filter.gen.cppm'), written by a build with `OPENIDL_UPDATE=1'; a system
-// that has no GCC 16 takes that file, only if it was made from this very text
-// by this version of the generator. `OPENIDL_CARRIED=1' takes it on any system.
+// A package carries what was generated beside the declarations
+// (`idl/filter.gen.cppm'), and a build takes that file where it was made from
+// this very text by this version of the generator: it needs no generator and no
+// compiler that has reflection (openidl SPEC 8). Where there is no such file the
+// declarations are read by the reflection of GCC 16, the index's, on Linux and
+// on Windows. `OPENIDL_UPDATE=1' reads them even so and writes the file.
 module;
 #include <cstdlib>
 
@@ -235,11 +236,9 @@ int generate(const options& asked) {
         return value && *value && std::string_view(value) != "0";
     };
     const bool update = set("OPENIDL_UPDATE");
-    const bool carried_only = !update && set("OPENIDL_CARRIED");
     mcpp::rerun_if_changed(source_path.generic_string().c_str());
     mcpp::rerun_if_changed(carried_path.generic_string().c_str());
     mcpp::rerun_if_env_changed("OPENIDL_UPDATE");
-    mcpp::rerun_if_env_changed("OPENIDL_CARRIED");
 
     const auto read = text_of(source_path);
     if (!read) {
@@ -263,15 +262,14 @@ int generate(const options& asked) {
         return 0;
     };
 
-    if (carried_only || !has_reflection()) {
-        if (current) {
-            std::string module = *carried;
-            std::erase(module, '\r');
-            return use(module);
-        }
-        std::println(std::cerr, "error: openidl: {} {} of {} by openidl-gen {}, and {}",
-                     own, carried ? "was not made from the text" : "is not there: nothing was made from the text", path, version,
-                     carried_only ? "OPENIDL_CARRIED asks for it" : "this system has no GCC 16 to read it");
+    if (current && (!update || !has_reflection())) {
+        std::string module = *carried;
+        std::erase(module, '\r');
+        return use(module);
+    }
+    if (!has_reflection()) {
+        std::println(std::cerr, "error: openidl: {} {} of {} by openidl-gen {}, and this system has no GCC 16 to read it",
+                     own, carried ? "was not made from the text" : "is not there: nothing was made from the text", path, version);
         std::println(std::cerr, "       help: build the package once on Linux or Windows with OPENIDL_UPDATE=1 and keep {}", own);
         return 1;
     }
@@ -296,9 +294,9 @@ int generate(const options& asked) {
             std::println(std::cerr, "error: openidl: cannot write {}", carried_path.generic_string());
             return 1;
         }
-    } else if (!current || *carried != result.module) {
-        mcpp::warning(std::format("{} is not what {} generates now; a system without GCC 16 cannot build the package. "
-                                  "Build once with OPENIDL_UPDATE=1 and keep the file", own, path).c_str());
+    } else if (carried) {
+        mcpp::warning(std::format("{} was not made from this text of {} by openidl-gen {}; a system without GCC 16 cannot "
+                                  "build the package. Build once with OPENIDL_UPDATE=1 and keep the file", own, path, version).c_str());
     }
     return use(result.module);
 }

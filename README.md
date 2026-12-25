@@ -48,10 +48,10 @@ int main() { return mcpp::openlifa::openidl_gen::generate("idl/filter.cppm"); }
 Whoever depends on the package writes `import acme.filter;` and has the declarations as they were written,
 and `openidl::Interface<acme::Filter>` beside them.
 
-The declarations are read by the reflection of GCC 16, which the build takes from the package index on Linux
-and Windows. A system that has none, such as macOS, takes `idl/filter.gen.cppm`, which the package carries:
-`OPENIDL_UPDATE=1 mcpp build` writes it, and it is taken only if it was made from the very text beside it.
-`OPENIDL_CARRIED=1` takes it on a system that has the compiler as well, which then is not downloaded.
+The package carries what was generated, `idl/filter.gen.cppm`, which `OPENIDL_UPDATE=1 mcpp build` writes. A build
+takes that file where it was made from the very text beside it, so whoever depends on the package needs no generator
+and no compiler with reflection. Where there is no such file the declarations are read by the reflection of GCC 16,
+which the build takes from the package index on Linux and Windows; macOS has none, and needs the file.
 
 ## Two sides of a boundary
 

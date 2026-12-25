@@ -22,6 +22,16 @@ jobs:
       - name: The module
         run: mcpp test
 
+      # A build takes a carried file where it was made from the text beside it;
+      # OPENIDL_UPDATE=1 generates and writes it. So this is first, where there is
+      # a compiler with reflection: what follows is built from the files it holds.
+      - name: The carried files are what is generated here
+        if: runner.os != 'macOS'
+        run: |
+          (cd tests/generated && OPENIDL_UPDATE=1 mcpp build)
+          (cd examples/filter/app && OPENIDL_UPDATE=1 mcpp build)
+          git diff --exit-code
+
       - name: What is generated
         run: mcpp test
         working-directory: tests/generated
@@ -31,22 +41,8 @@ jobs:
         working-directory: examples/filter/app
 
       # macOS has no compiler with reflection: it builds from the carried files,
-      # and these two need the generator.
+      # and this one needs the generator.
       - name: What the generator refuses
         if: runner.os != 'macOS'
         run: mcpp build
         working-directory: tests/refusals
-
-      # What a system without the compiler does, on every system: the carried
-      # files are taken only if they were made from the text beside them.
-      - name: The carried files build
-        run: |
-          (cd tests/generated && OPENIDL_CARRIED=1 mcpp test)
-          (cd examples/filter/app && OPENIDL_CARRIED=1 mcpp run)
-
-      - name: The carried files are what is generated here
-        if: runner.os != 'macOS'
-        run: |
-          (cd tests/generated && OPENIDL_UPDATE=1 mcpp build)
-          (cd examples/filter/app && OPENIDL_UPDATE=1 mcpp build)
-          git diff --exit-code
