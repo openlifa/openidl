@@ -73,10 +73,14 @@ struct Filter { virtual ~Filter() = default; virtual std::string name() const = 
 }
 ```
 
+The module is a module interface unit that imports `std` alone, and `openidl` for an `openidl::Buffer`. It has no
+conditional part (`#if`): it declares the same interface on every system.
+
 1. The interface is a class of a namespace, with no base class and no data member. Its name is its qualified
    name, and it carries no annotation: the declarations are those any compiler reads.
 2. Its functions are its public virtual functions other than the destructor, numbered from 1 in the order of
-   their declaration. Functions of one name are different functions. The destructor is virtual.
+   their declaration. Functions of one name are different functions. The destructor is virtual. A virtual
+   function that is private or protected is refused: the other side cannot be asked for it.
 3. A function returns nothing or a value (3.3). A parameter is a value, taken by value or by reference to
    `const`, or a reference to an interface.
 4. **A reference to an interface is borrowed**: the object is on the caller's side, and the function may call
@@ -85,8 +89,9 @@ struct Filter { virtual ~Filter() = default; virtual std::string name() const = 
 6. A function that is not pure has a default, its body, which answers for a side that does not have the
    function (7).
 
-What is neither an interface nor a value reached from one is not part of a description and may be declared in
-the module as well.
+Every polymorphic class the module declares that does not derive from `std::exception` is an interface, whether or
+not another reaches it, and is held to these rules. What is neither an interface nor a value reached from one is not
+part of a description and may be declared in the module as well.
 
 ### 3.3 Values
 
@@ -103,8 +108,12 @@ the module as well.
 A structure is a value where it is an aggregate of at least one field, each a public non-static data member that
 is a value, with no base class and no virtual function; its default member initialisers are the defaults of its fields.
 
+The integer of an enumeration is one that is stated by width: an enumeration whose underlying type is `bool` or a
+character type (`char`, `wchar_t`, `char8_t`, `char16_t`, `char32_t`) is refused.
+
 An `openidl::Buffer` is memory both sides see: a copy of it is the same memory, which stays for as long as either
-side has one. It is the one value that is not copied by a call.
+side has one. It is the one value that is not copied by a call. A side that has handed a buffer over stays for as
+long as the other side holds it.
 
 A pointer, a reference other than those of 3.2, a wide or Unicode character type, `long double`, a union and a function
 object are not values.
@@ -158,13 +167,15 @@ before the first call (7).
 | a reference to an interface | the number of the object (6), of 32 bits |
 | `openidl::Buffer` | the number of the object that keeps it, of 32 bits, its size and its address, each of 64 |
 
-A length is an unsigned integer of 32 bits. Nothing is aligned and nothing is between two values.
+A length is an unsigned integer of 32 bits. Nothing is aligned and nothing is between two values. An empty
+`openidl::Buffer` is written as the object 0, the size 0 and the address 0.
 
 **A reader trusts no length.** It refuses one that the bytes left cannot hold, before it takes memory for it, and a
 message whose bytes are not all read. A message is of at most 2^31 - 1 bytes.
 
 The arguments of a function are its parameters, one after the other; its result is one value, or no byte for `void`. A
 failure is two strings: the name of the exception's type, empty where it has none that can be told, and its message.
+A failure of no bytes says that the side had no memory to state it, and is read as `std::bad_alloc`.
 
 ## 6. Calls
 
@@ -179,7 +190,7 @@ answers:
 |---|---|---|
 | 0 | the result | is returned |
 | 1 | a failure: the function threw | is thrown: an exception of a type of `<stdexcept>`, or `std::bad_alloc`, as that type; any other as `openidl::Failed`, with its type's name and its message |
-| 2 | a sentence: the other side is no more | is thrown as `openidl::Ended` |
+| 2 | the other side is no more: a sentence, encoded as a `std::string` (5) | is thrown as `openidl::Ended` |
 
 Function 0 of every object is its release: the other side will not use the object again. It is called for an object that
 was made, for one that keeps a buffer, and for the side itself, which ends with it. It takes nothing and answers nothing.
