@@ -26,8 +26,16 @@ int main() {
             got = agreed.error().mine + "\n" + agreed.error().theirs + "\n";
         }
         const std::string& wanted = sections[agreed ? "common" : "differ"];
+        // A difference within a block names that block; only two descriptions of different interfaces have none.
+        bool named = true;
+        if (!agreed) {
+            const std::string& block = agreed.error().block;
+            const auto headed = [&](const char* kind) { return !block.empty() && sections["mine"].contains(kind + block); };
+            named = block.empty() ? agreed.error().mine.starts_with("interface ")
+                                  : headed("interface ") || headed("value ") || headed("enum ");
+        }
         ++pairs;
-        if (got != wanted) {
+        if (got != wanted || !named) {
             ++failures;
             std::println("FAIL {}:\n{}", entry.path().filename().string(), got);
         }

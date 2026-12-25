@@ -684,10 +684,12 @@ template <class... T> inline constexpr auto description = [] {
 
 // ---------------------------------------------------------------- two versions (clause 7)
 
-/// The first pair of lines that differ; one of them is empty where a side alone has the other.
+/// The first pair of lines that differ, and the name of the block they are of; one of the lines is empty where a side
+/// alone has the other. `block' is empty where the two descriptions are not of one interface.
 struct Difference {
     std::string mine;
     std::string theirs;
+    std::string block = {};
 };
 
 /// The lines in common, for each block of each description in its order; empty where they are equal.

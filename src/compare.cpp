@@ -92,7 +92,10 @@ std::expected<Agreement, Difference> compare(std::string_view mine, std::string_
     Agreement agreement;
     for (const Block& block : a) {
         if (const Block* other = block_named(b, block.name))
-            if (auto difference = differ(block, *other, a, b)) return std::unexpected(std::move(*difference));
+            if (auto difference = differ(block, *other, a, b)) {
+                difference->block = block.name;
+                return std::unexpected(std::move(*difference));
+            }
         agreement.mine.push_back(shared_lines(block, b));
     }
     for (const Block& block : b) agreement.theirs.push_back(shared_lines(block, a));
