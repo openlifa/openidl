@@ -55,9 +55,9 @@ public:
     Buffer() = default;
     /// New memory of `size' bytes, all zero.
     explicit Buffer(std::size_t size) : size_(size) {
-        if (size == 0) return;
-        auto memory = std::make_shared<std::byte[]>(size);
-        memory_ = std::shared_ptr<std::byte>(memory, memory.get());
+        // Not `std::make_shared', here or in side.cpp: on MinGW with GCC 16.2 a unit that imports `std' defines its
+        // function-local tag without COMDAT, and two such definitions do not link.
+        if (size != 0) memory_ = std::shared_ptr<std::byte>(new std::byte[size](), std::default_delete<std::byte[]>());
     }
     /// Memory that already is somewhere, released as `memory' is.
     Buffer(std::shared_ptr<std::byte> memory, std::size_t size) : memory_(std::move(memory)), size_(size) {}
@@ -260,6 +260,9 @@ private:
     openidl_side peer_{ nullptr, nullptr };
     static int OPENIDL_CALL enter(void* self, std::uint32_t object, std::uint32_t function, const void* arguments,
                                   std::uint64_t size, const void** answer, std::uint64_t* answer_size) noexcept;
+    // `answer', with its bytes kept for the thread that calls. Never part of `enter'.
+    [[gnu::noinline]] int reply(std::uint32_t object, std::uint32_t function, const void* arguments, std::uint64_t size,
+                                const void** answer, std::uint64_t* answer_size) noexcept;
 };
 
 /// The object of the other side's that a proxy stands for. A made one is released with it; a borrowed one is not.
@@ -514,7 +517,7 @@ template <class R, class Signature, class F> void serve(Side& side, Reader& in, 
 
 /// A function number the interface does not have.
 [[noreturn]] inline void no_function(std::string_view name, std::uint32_t function) {
-    throw Malformed(std::format("openidl: {} has no function {}", name, function));
+    throw Malformed("openidl: " + std::string(name) + " has no function " + std::to_string(function));
 }
 
 // ---------------------------------------------------------------- the description (clause 4)

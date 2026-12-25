@@ -91,18 +91,24 @@ Side::~Side() = default;
 
 openidl_side Side::offered() noexcept { return { this, &Side::enter }; }
 
+// Only a forwarder: GCC for Windows cannot assemble a function of System V's convention that also handles
+// exceptions (`.seh_handlerdata used outside of .seh_proc block').
 int OPENIDL_CALL Side::enter(void* self, std::uint32_t object, std::uint32_t function, const void* arguments,
                              std::uint64_t size, const void** answer, std::uint64_t* answer_size) noexcept {
-    Side& side = *static_cast<Side*>(self);
+    return static_cast<Side*>(self)->reply(object, function, arguments, size, answer, answer_size);
+}
+
+int Side::reply(std::uint32_t object, std::uint32_t function, const void* arguments, std::uint64_t size,
+                const void** answer, std::uint64_t* answer_size) noexcept {
     *answer = nullptr;
     *answer_size = 0;
     // A call that releases the side's last object must not destroy the side under it.
-    const std::shared_ptr<Side> alive = side.weak_from_this().lock();
+    const std::shared_ptr<Side> alive = weak_from_this().lock();
     std::string bytes;
-    const int kind = side.answer(object, function, arguments, size, bytes);
+    const int kind = this->answer(object, function, arguments, size, bytes);
     try {
-        const std::lock_guard lock(side.mutex_);
-        std::string& kept = side.answers_[std::this_thread::get_id()];
+        const std::lock_guard lock(mutex_);
+        std::string& kept = answers_[std::this_thread::get_id()];
         kept = std::move(bytes);
         *answer = kept.data();
         *answer_size = kept.size();
@@ -143,7 +149,7 @@ int Side::answer(std::uint32_t object, std::uint32_t function, const void* argum
                 const std::lock_guard lock(mutex_);
                 if (const auto found = objects_.find(object); found != objects_.end()) offered = found->second;
             }
-            if (!offered.dispatch) throw Malformed(std::format("openidl: the side offers no object {}", object));
+            if (!offered.dispatch) throw Malformed("openidl: the side offers no object " + std::to_string(object));
             offered.dispatch(offered.object, *this, function, in, out);
         }
         answer = out.take();
@@ -218,7 +224,7 @@ void Side::put_buffer(Writer& out, const Buffer& buffer) {
     std::uint32_t keeper = 0;
     if (buffer.size() != 0) {
         using Kept = std::pair<std::shared_ptr<std::byte>, std::shared_ptr<Side>>;
-        keeper = lend(nullptr, nullptr, std::make_shared<Kept>(buffer.memory(), shared_from_this()));
+        keeper = lend(nullptr, nullptr, std::shared_ptr<Kept>(new Kept(buffer.memory(), shared_from_this())));
     }
     out.number<std::uint32_t>(keeper);
     out.number<std::uint64_t>(buffer.size());
