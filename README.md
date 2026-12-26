@@ -24,6 +24,11 @@ struct Filter { virtual ~Filter() = default; virtual std::string name() const = 
 
 ```toml
 # mcpp.toml
+[package]
+namespace = "acme"
+name      = "filter"
+version   = "1.0.0"
+
 [build]
 sources = []
 
