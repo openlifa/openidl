@@ -10,7 +10,7 @@ struct Filter { virtual ~Filter() = default; virtual std::string name() const = 
                 virtual Image apply(const Image& in, double strength, Log& log) = 0; };
 }
 
-// openidl-gen 0.2.1: what follows is generated from the declarations above; do not edit.
+// openidl-gen 0.3.0: what follows is generated from the declarations above; do not edit.
 #line 15 "idl/filter.gen.cppm"
 namespace acme::openidl_generated {
 struct Log_proxy final : ::acme::Log {

@@ -1,0 +1,19 @@
+--- mine
+members example.org/kiln@1
+  0 Samples<acme::Inside> inside
+  1 State<acme::Program> program external carried out
+value acme::Inside
+  double celsius
+value acme::Program
+  double celsius
+--- theirs
+members example.org/kiln@1
+  0 Samples<acme::Inside> inside personal
+  1 State<acme::Program> program
+value acme::Inside
+  double celsius
+value acme::Program
+  double celsius
+--- common
+2 1 1
+2 1 1

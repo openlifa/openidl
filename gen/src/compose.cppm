@@ -7,7 +7,7 @@ import :source;
 
 namespace mcpp::openlifa::openidl_gen::detail {
 
-inline constexpr std::string_view version = "0.2.1";
+inline constexpr std::string_view version = "0.3.0";
 inline constexpr std::string_view marker = "\n// openidl-gen ";
 
 struct function {
@@ -27,8 +27,27 @@ struct type {
     std::string name;
     std::vector<std::string> members;  // fields or enumerators
 };
+// An interface as members (3.4).
+struct member {
+    std::string name, pattern, effect;
+    bool personal = false, carried_out = false;
+    unsigned width = 0;  // the bytes its values have at most
+    std::string says;
+};
+struct with_members {
+    std::string name;  // `acme::Kiln'
+    std::string stated;
+    unsigned version = 1;
+    std::vector<member> members;
+    std::vector<std::string> description;  // its lines
+};
+struct field_note {
+    std::string value, field, says;
+};
 struct reading {
     std::vector<interface> interfaces;
+    std::vector<with_members> as_members;
+    std::vector<field_note> notes;
     std::vector<type> types;
     std::vector<std::pair<unsigned, std::string>> refusals;
 };
@@ -78,6 +97,15 @@ reading records(std::string_view text) {
         } else if (field[0] == "R") {
             const auto owner = std::ranges::find(result.interfaces, field[1], &interface::name);
             if (owner != result.interfaces.end()) owner->reached.assign(field.begin() + 1, field.end());
+        } else if (field[0] == "M") {
+            result.as_members.push_back({ field[1], field[3], number(field[4]), {}, {} });
+        } else if (field[0] == "N" || field[0] == "D") {
+            const auto owner = std::ranges::find(result.as_members, field[1], &with_members::name);
+            if (owner == result.as_members.end()) continue;
+            if (field[0] == "N") owner->members.push_back({ field[2], field[3], field[4], field[5] == "1", field[6] == "1", number(field[7]), field[8] });
+            else owner->description = split(field[2], '\x1f');
+        } else if (field[0] == "W") {
+            result.notes.push_back({ field[1], field[2], field[3] });
         } else if (field[0] == "X") {
             result.refusals.emplace_back(number(field[1]), field[2]);
         }
@@ -320,6 +348,35 @@ std::string interface_of(const reading& read, const interface& of, const renamin
         "::" + proxy_of(of.name).space + "::" + last(of.name) + "_from", forwards);
 }
 
+// What is stated of an interface as members, whatever side holds them.
+std::string members_of(const reading& read, const with_members& of) {
+    std::string at, list, fields, description, widths;
+    for (const member& m : of.members) {
+        at += std::format("{}&::{}<Side>::{}", at.empty() ? "" : ", ", of.name, m.name);
+        list += std::format("        {{ {}, {}, ::openidl::Pattern::{}, ::openidl::Effect::{}, {}, {} }},\n", literal(m.name), literal(m.says), m.pattern,
+                            m.effect, m.personal, m.carried_out);
+    }
+    for (const member& m : of.members)
+        widths += std::format("static_assert(::openidl::width_of<decltype(::{}<::openidl::Here>::{})>() == {}, \"openidl: an integer of {} has another width here "
+                              "than in its description: state it, as std::int32_t does\");\n", of.name, m.name, m.width, m.name);
+    // The sentences of the fields of what it reaches.
+    std::size_t noted = 0;
+    for (const field_note& note : read.notes)
+        if (std::ranges::contains(of.description, "value " + note.value))
+            ++noted, fields += std::format("        {{ {}, {}, {} }},\n", literal(note.value), literal(note.field), literal(note.says));
+    for (const std::string& line : of.description)
+        if (!line.empty()) description += "\n        " + literal(line + "\n");
+    return std::format(
+        "template <class Side> struct openidl::Members<::{0}<Side>> {{\n"
+        "    static constexpr std::string_view name = {1};\n"
+        "    static constexpr std::uint32_t version = {2};\n"
+        "    static constexpr auto at = std::tuple{{ {3} }};\n"
+        "    static constexpr std::array<::openidl::Member, {4}> list{{{{\n{5}    }}}};\n"
+        "    static constexpr std::array<::openidl::Field, {6}> fields{{{{\n{7}    }}}};\n"
+        "    static constexpr std::string_view description ={8};\n}};\n{9}",
+        of.name, literal(of.stated), of.version, at, of.members.size(), list, noted, fields, description, widths);
+}
+
 // The module of the interface. `path' is what its `#line' lines name the
 // author's file, `own' what they name the generated file itself.
 std::expected<std::string, std::vector<std::pair<unsigned, std::string>>>
@@ -327,12 +384,16 @@ module_text(const source& file, const module_facts& facts, const reading& read, 
             const renaming& as) {
     composed parts;
     for (const auto& i : read.interfaces) proxy(parts, file, i, as);
-    if (read.interfaces.empty()) parts.refusals.emplace_back(facts.declaration_line, "no interface: a class with virtual functions (3.2)");
+    if (read.interfaces.empty() && read.as_members.empty())
+        parts.refusals.emplace_back(facts.declaration_line, "no interface: a class with virtual functions (3.2), or a class template that is named (3.4)");
     if (!parts.refusals.empty()) return std::unexpected(parts.refusals);
 
-    std::string out = file.text.substr(0, facts.after_declaration);
-    out += std::format("import std;\nimport openidl;\n#line {} \"{}\"\n", facts.declaration_line + 1, path);
-    out += file.text.substr(facts.after_declaration);
+    std::string out = facts.declared.substr(0, facts.after_declaration);
+    out += "import std;\n";
+    if (!read.interfaces.empty()) out += "import openidl;\n";
+    if (!read.as_members.empty()) out += "import openidl.members;\n";
+    out += std::format("#line {} \"{}\"\n", facts.declaration_line + 1, path);
+    out += facts.declared.substr(facts.after_declaration);
     out += std::format("{}{}{}: what follows is generated from the declarations above; do not edit.\n", marker, version, as.note());
     out += std::format("#line {} \"{}\"\n", std::ranges::count(out, '\n') + 2, own);
     out += parts.proxies;
@@ -340,6 +401,7 @@ module_text(const source& file, const module_facts& facts, const reading& read, 
     for (const auto& t : read.types) out += value_of(t, as);
     for (const auto& i : read.interfaces) out += functions_of(i, as);
     for (const auto& i : read.interfaces) out += interface_of(read, i, as);
+    for (const auto& i : read.as_members) out += members_of(read, i);
     out += parts.definitions;
     return out;
 }
@@ -350,12 +412,17 @@ std::optional<std::string> made_from(std::string_view generated, const renaming&
     std::string text(generated);
     std::erase(text, '\r');
     const std::size_t end = text.rfind(std::format("{}{}{}: ", marker, version, as.note()));
-    const std::size_t added = text.find("import std;\nimport openidl;\n#line ");
+    // `import std;', an import of each module of openidl's that is used, and the `#line' of the author's file.
+    const std::size_t added = text.find("import std;\nimport openidl");
     if (end == std::string::npos || added == std::string::npos || added > end) return std::nullopt;
     std::size_t rest = added;
-    for (int line = 0; line < 3; ++line) rest = text.find('\n', rest) + 1;
+    while (!std::string_view(text).substr(rest).starts_with("#line ")) {
+        rest = text.find('\n', rest) + 1;
+        if (rest == 0 || rest > end) return std::nullopt;
+    }
+    rest = text.find('\n', rest) + 1;
     // `end' is the line end that the marker brings with it; the author's text ends before it.
-    return text.substr(0, added) + text.substr(rest, end - rest);
+    return with_notes(text.substr(0, added) + text.substr(rest, end - rest));
 }
 
 }  // namespace mcpp::openlifa::openidl_gen::detail

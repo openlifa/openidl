@@ -7,6 +7,7 @@ language reads. The tests of this repository read these files.
 |---|---|---|
 | `values.txt` | one value a line: its name, its type as a description writes it, the value, and its bytes in hexadecimal | 5 |
 | `descriptions/` | the descriptions of the interfaces the tests generate (`tests/generated/idl/`, `examples/filter/`) | 4 |
+| `messages.txt` | a conversation about the interface of `descriptions/kiln.txt`: who says what, in hexadecimal, a message a line | 5.1 |
 | `pairs/` | two descriptions each, followed by the lines they have in common for each block, or by the first two lines that differ | 7 |
 
 A reader refuses every value of `values.txt` with any number of its last bytes left out, and with a

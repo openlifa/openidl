@@ -1,0 +1,13 @@
+--- mine
+members example.org/board@1
+  0 Gives<std::uint32_t, example.org/pin@1, 4> pins
+members example.org/pin@1
+  0 State<bool> high
+--- theirs
+members example.org/board@1
+  0 Gives<std::uint32_t, example.org/pin@2, 4> pins
+members example.org/pin@2
+  0 State<bool> high
+--- differ
+0 Gives<std::uint32_t, example.org/pin@1, 4> pins
+0 Gives<std::uint32_t, example.org/pin@2, 4> pins

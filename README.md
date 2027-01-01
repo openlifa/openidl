@@ -1,10 +1,15 @@
 # openidl
 
-An interface between C++ programs, written once: a class of virtual functions in a module. From it openidl
-generates the description that identifies the interface and both halves of a call, so that the other side
-of the boundary can be another module of one process or another program, and is used the same way.
+An interface between C++ programs, written once. From it openidl generates the description that identifies the
+interface and what both sides of a boundary need, so that the other side can be another module of one process,
+another program or another machine, and is used the same way.
 
-[![spec](https://img.shields.io/badge/spec-0.2%20draft-blue)](SPEC.md)
+| Written as | For |
+|---|---|
+| a class of virtual functions ([3.2](SPEC.md#32-an-interface-as-a-class)) | functions that are called: a plugin and its host |
+| members that are streams, exchanges, samples and states ([3.4](SPEC.md#34-an-interface-as-members)) | what goes on by itself and is used over time, with no exception and no allocation: a device, on a processor without an operating system too |
+
+[![spec](https://img.shields.io/badge/spec-0.3%20draft-blue)](SPEC.md)
 [![code](https://img.shields.io/badge/code-Apache--2.0-green)](LICENSE)
 [![text](https://img.shields.io/badge/text-CC%20BY--SA%204.0-lightgrey)](LICENSE-SPEC)
 
@@ -36,10 +41,10 @@ sources = []
 kind = "lib"
 
 [dependencies]
-openlifa.openidl = "0.2.1"
+openlifa.openidl = "0.3.0"
 
 [build-dependencies]
-openlifa.openidl-gen = "0.2.1"
+openlifa.openidl-gen = "0.3.0"
 ```
 
 ```cpp
@@ -84,6 +89,39 @@ as they were released, kept in a namespace of their own, and an adapter generate
 `openidl::Interface<I>::From<E>`, which forwards what did not change and leaves pure what the author has to
 write ([SPEC.md, clause 7.1](SPEC.md#71-earlier-forms)).
 
+## An interface as members
+
+```cpp
+// idl/kiln.cppm
+export module acme.kiln;
+import std;
+import openidl.members;
+export namespace acme {
+struct Inside  { double celsius = 0; openidl::Instant when{}; };
+struct Program { double celsius = 0, minutes = 0; };
+template <class Side>
+struct [[=openidl::named("example.org/kiln", 1)]] Kiln {
+    [[=openidl::says("the temperature inside, once a second")]]                            Side::template Samples<Inside> inside;
+    [[=openidl::says("heats to so much and holds it so long", openidl::Effect::external)]] Side::template State<Program>  program;
+};
+}
+```
+
+```cpp
+using Kiln = acme::Kiln<openidl::Here>;
+
+kiln.program.set({ 600, 90 });                                     // whoever uses it: nothing waits
+while (const auto told = kiln.program.next()) ...                  // it is so, or refused with the reason
+while (const auto inside = kiln.inside.next()) ...
+
+openidl::Served<Kiln, Line> served(kiln, line);                    // the same kiln, used from elsewhere
+openidl::Remote<Kiln, Line> remote(line);                          // `remote->program.set({ 600, 90 })'
+```
+
+A line is two functions: one that takes a message and one that gives the memory of a number.
+`openidl::Members<Kiln>` has the description, and what the notes say of each member, for people and agents. The
+package is `openlifa.openidl-members`; [`examples/kiln`](examples/kiln) is the whole of it.
+
 ## In this repository
 
 | | |
@@ -91,13 +129,14 @@ write ([SPEC.md, clause 7.1](SPEC.md#71-earlier-forms)).
 | [SPEC.md](SPEC.md) | the specification (normative) |
 | [include/openidl.h](include/openidl.h) | one side of a boundary, for C |
 | [src/](src/) | the module `openidl`: the bytes, the sides, the comparison |
+| [members/](members/) | the modules `openidl.values` and `openidl.members`: the patterns, and a conversation about them |
 | [gen/](gen/) | the build plugin `openidl-gen` |
 | [conformance/](conformance/) | descriptions, pairs and values another implementation is held to |
 | [design/](design/) | how it was decided, and what was measured |
 
-`mcpp test` here and in `tests/generated`, and `mcpp build` in `tests/refusals`, are the tests.
+`mcpp test` here, in `members` and in `tests/generated`, and `mcpp build` in `tests/refusals`, are the tests.
 
 ## Status
 
-Version 0.2 is a draft. An interface as a class (SPEC 3.2) is generated. An interface as messages (SPEC 3.1)
-is stated and no generator reads it yet.
+Version 0.3 is a draft. An interface as a class (SPEC 3.2) and as members (SPEC 3.4) is generated. An interface as
+messages (SPEC 3.1) is stated and no generator reads it yet.

@@ -1,0 +1,9 @@
+# A provider of the interface and a program that uses it: here, and from
+# elsewhere.
+[package]
+name    = "kiln-app"
+version = "0.1.0"
+
+[dependencies]
+openlifa.openidl-members = { path = "../../../members" }
+acme.kiln                = { path = "../interface" }

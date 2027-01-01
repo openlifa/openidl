@@ -1,0 +1,34 @@
+members example.org/kiln@1
+  0 Samples<acme::Inside> inside
+  1 State<acme::Program> program external carried out
+  2 State<acme::Runs> runs
+  3 Exchange<acme::Transfer, void, 4> reads personal
+  4 Exchange<acme::Transfer, std::uint32_t, 1> writes irreversible
+  5 Gives<std::uint32_t, example.org/pin@1, 2> contacts
+  6 Bytes console reversible
+enum acme::Fault std::int8_t
+  none = 0
+  door = -3
+  element = 9
+enum acme::Stage std::int32_t
+  off = 0
+  heating = 1
+  holding = 2
+  cooling = 3
+members example.org/pin@1
+  0 State<bool> high reversible
+  1 Samples<bool> changed
+value acme::Inside
+  double celsius
+  openidl::Instant when
+value acme::Program
+  double celsius
+  double minutes
+value acme::Runs
+  acme::Stage stage
+  std::optional<acme::Fault> fault
+  std::array<std::uint16_t, 2> windings
+  openidl::Bounded<char, 24> says
+value acme::Transfer
+  openidl::Data write
+  openidl::Room read

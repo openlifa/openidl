@@ -45,7 +45,40 @@ inline constexpr std::string_view prelude = R"openidl(
 #include <utility>
 #include <variant>
 #include <vector>
-namespace openidl { class Buffer {}; }
+namespace openidl {
+class Buffer {};
+using Instant = std::chrono::nanoseconds;
+struct Place { std::uint32_t memory = 0, offset = 0, length = 0; };
+struct Data : Place {};
+struct Room : Place {};
+template <class T, std::size_t N> class Bounded {
+public:
+    constexpr Bounded() = default;
+    constexpr Bounded(std::span<const T>) {}
+    constexpr Bounded(std::string_view) requires std::same_as<T, char> {}
+};
+enum class Effect : std::uint32_t { read, reversible, irreversible, external };
+struct Says { const char* text; Effect effect; };
+consteval Says says(std::string_view text, Effect effect = Effect::read) { return { std::define_static_string(text), effect }; }
+struct Named { const char* name; std::uint32_t version; };
+consteval Named named(std::string_view name, std::uint32_t version) { return { std::define_static_string(name), version }; }
+struct Personal {};
+struct CarriedOut {};
+inline constexpr Personal personal{};
+inline constexpr CarriedOut carried_out{};
+template <std::size_t N = 64> struct Bytes {};
+template <class T, std::size_t N = 8> struct Samples {};
+template <class T> struct State {};
+template <class Ask, class Answer, std::size_t N = 4> struct Exchange {};
+template <class Key, class I, std::size_t N = 4> struct Gives {};
+struct Here {
+    using Bytes = openidl::Bytes<>;
+    template <class T> using Samples = openidl::Samples<T>;
+    template <class T> using State = openidl::State<T>;
+    template <class Ask, class Answer, std::size_t N = 4> using Exchange = openidl::Exchange<Ask, Answer, N>;
+    template <class Key, template <class> class I, std::size_t N = 4> using Gives = openidl::Gives<Key, I<Here>, N>;
+};
+}
 )openidl";
 
 // After it. `OPENIDL_SOURCE' is the path the author's text was given under.
@@ -101,12 +134,61 @@ consteval std::vector<info> functions_of(info type) {
     return result;
 }
 
+template <class T> consteval std::optional<T> noted(info entity) {
+    for (info note : std::meta::annotations_of(entity))
+        if (std::meta::remove_cv(std::meta::type_of(note)) == std::meta::dealias(^^T)) return std::meta::extract<T>(note);
+    return std::nullopt;
+}
+// A type as a description writes it (clause 4), of those an interface as members has.
+consteval std::string spelled(info type) {
+    type = std::meta::dealias(type);
+    if (type == std::meta::dealias(^^openidl::Instant)) return "openidl::Instant";
+    if (type == ^^void) return "void";
+    if (type == ^^bool) return "bool";
+    if (type == ^^char) return "char";
+    if (type == ^^float) return "float";
+    if (type == ^^double) return "double";
+    if (std::meta::is_integral_type(type)) return (std::meta::is_signed_type(type) ? "std::int" : "std::uint") + number(std::meta::size_of(type) * 8) + "_t";
+    if (std::meta::is_class_type(type) && std::meta::has_template_arguments(type)) {
+        const info form = std::meta::template_of(type);
+        const std::vector<info> arguments = std::meta::template_arguments_of(type);
+        if (form == ^^std::optional) return "std::optional<" + spelled(arguments[0]) + ">";
+        if (form == ^^std::array || form == ^^openidl::Bounded)
+            return (form == ^^std::array ? "std::array<" : "openidl::Bounded<") + spelled(arguments[0]) + ", " + number(std::meta::extract<std::size_t>(arguments[1])) + ">";
+        if (const auto name = noted<openidl::Named>(type)) return std::string(name->name) + "@" + number(name->version);
+        return std::string(std::meta::display_string_of(type));
+    }
+    return std::meta::is_class_type(type) || std::meta::is_enum_type(type) ? qualified(type) : std::string(std::meta::display_string_of(type));
+}
+
+// The most bytes a value of an interface as members has, as `openidl::wire::most_of' says it.
+consteval std::size_t width(info type) {
+    type = std::meta::dealias(type);
+    if (type == ^^void) return 0;
+    if (type == ^^openidl::Data || type == ^^openidl::Room) return 12;
+    if (type == std::meta::dealias(^^openidl::Instant) || !std::meta::is_class_type(type)) return std::meta::size_of(type);
+    if (std::meta::has_template_arguments(type)) {
+        const info form = std::meta::template_of(type);
+        const std::vector<info> arguments = std::meta::template_arguments_of(type);
+        if (!std::meta::is_type(arguments[0])) return 0;
+        const std::size_t one = width(arguments[0]);
+        if (form == ^^std::optional) return 1 + one;
+        if (form == ^^std::array || form == ^^openidl::Bounded) return (form == ^^std::array ? 0 : 4) + std::meta::extract<std::size_t>(arguments[1]) * one;
+        return 0;
+    }
+    std::size_t all = 0;
+    for (info field : std::meta::nonstatic_data_members_of(type, everything)) all += width(std::meta::type_of(field));
+    return all;
+}
+
 struct reading {
     std::string records;
     std::vector<std::string> refusals;
     std::vector<info> types;        // values and enumerations recorded
     std::vector<info> interfaces;   // interfaces recorded
     std::vector<info> walking;      // structures whose fields are being read
+    std::vector<info> sizes;        // values found to have a greatest size
+    bool sized = false;             // of an interface as members: a value has a greatest size (3.4)
 
     consteval void refuse(unsigned line, std::string what) {
         const std::string record = "X\t" + number(line) + "\t" + what + "\n";
@@ -134,8 +216,11 @@ struct reading {
         }
         if (std::meta::is_enum_type(type)) return enumeration(type, line, where);
         if (!std::meta::is_class_type(type)) return refuse(line, where + " is " + spelled + ": not a value (3.3)");
+        if (sized && type == std::meta::dealias(^^openidl::Instant)) return;
         if (std::meta::has_template_arguments(type)) return container(type, line, where, spelled);
-        if (type == std::meta::dealias(^^openidl::Buffer)) return;
+        if (type == std::meta::dealias(^^openidl::Buffer))
+            return sized ? refuse(line, where + " is " + spelled + ": memory is named by openidl::Data and openidl::Room in an interface as members (3.4)") : void();
+        if (sized && (type == ^^openidl::Data || type == ^^openidl::Room)) return;
         if (in_library(type)) return refuse(line, where + " is " + spelled + ": not a value (3.3)");
         structure(type, line, where);
     }
@@ -146,6 +231,12 @@ struct reading {
         const auto standard = [&](info templated, std::initializer_list<info> with) {
             return std::meta::substitute(templated, with);
         };
+        if (sized && (form == ^^std::basic_string || form == ^^std::vector || form == ^^std::map))
+            return refuse(line, where + " is " + spelled + ": it has no greatest size, as openidl::Bounded<T, N> has (3.4)");
+        if (sized && form == ^^openidl::Bounded) {
+            if (std::meta::extract<std::size_t>(arguments[1]) == 0) return refuse(line, where + " is " + spelled + ": it holds something");
+            return value(arguments[0], line, "an element of " + where);
+        }
         if (form == ^^std::basic_string) {
             if (type == std::meta::dealias(^^std::string)) return;
         } else if (form == ^^std::vector) {
@@ -184,7 +275,9 @@ struct reading {
     }
 
     consteval void structure(info type, unsigned line, std::string where) {
-        if (std::ranges::find(walking, type) != walking.end() || std::ranges::find(types, type) != types.end()) return;
+        const bool recorded = std::ranges::find(types, type) != types.end();
+        if (std::ranges::find(walking, type) != walking.end()) return;
+        if (recorded && (!sized || std::ranges::find(sizes, type) != sizes.end())) return;
         const std::string name = qualified(type);
         if (!ours(type)) return refuse(line, where + " is " + name + ": declared outside the description (3.3)");
         const unsigned at = line_of(type);
@@ -205,10 +298,181 @@ struct reading {
             }
             record += "\t" + name_of(field);
             value(std::meta::type_of(field), line_of(field), name + "::" + name_of(field));
+            if (const auto says = noted<openidl::Says>(field); says && sized) {
+                sentence(says->text, line_of(field), name + "::" + name_of(field));
+                records += "W\t" + name + "\t" + name_of(field) + "\t" + says->text + "\n";
+            }
         }
         walking.pop_back();
+        if (sized) sizes.push_back(type);
+        if (recorded) return;
         types.push_back(type);
         records += record + "\n";
+    }
+
+    consteval void sentence(std::string_view text, unsigned line, std::string where) {
+        if (text.empty()) refuse(line, where + ": its sentence is empty (3.4)");
+        for (const char c : text)
+            if (static_cast<unsigned char>(c) < 32 || c == 127) return refuse(line, where + ": its sentence is one line (3.4)");
+    }
+    template <info Kind> consteval unsigned places(info type) {
+        type = std::meta::dealias(type);
+        if (type == Kind) return 1;
+        if (!std::meta::is_class_type(type)) return 0;
+        unsigned count = 0;
+        if (std::meta::has_template_arguments(type)) {
+            if (std::meta::template_of(type) == ^^std::basic_string || std::meta::template_of(type) == std::meta::template_of(std::meta::dealias(^^openidl::Instant))) return 0;
+            // One that may not be there, or is there several times, is not one.
+            const std::vector<info> arguments = std::meta::template_arguments_of(type);
+            return std::meta::is_type(arguments[0]) ? 2 * places<Kind>(arguments[0]) : 0;
+        }
+        if (in_library(type) || !ours(type)) return 0;
+        for (info field : std::meta::nonstatic_data_members_of(type, everything)) count += places<Kind>(std::meta::type_of(field));
+        return count;
+    }
+
+    // An interface as members (3.4): its description, and what its notes say. What it reaches goes to `reached'.
+    consteval std::string members(info type, std::vector<info>& reached) {
+        const unsigned at = line_of(std::meta::template_of(type));
+        const std::string name = qualified(std::meta::template_of(type));
+        const openidl::Named named = *noted<openidl::Named>(type);
+        const std::string_view stated = named.name;
+        if (stated.empty() || named.version == 0
+            || !std::ranges::all_of(stated, [](char c) { return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '.' || c == '-' || c == '_' || c == '/'; }))
+            refuse(at, name + ": its name is of small letters, digits, `.', `-', `_' and `/', and its version from 1 (3.4)");
+        if (in_unnamed(std::meta::template_of(type))) refuse(at, "an interface is a class of a named namespace (3.4)");
+        if (!std::meta::bases_of(type, everything).empty()) refuse(at, "interface " + name + " has a base class (3.4)");
+        const bool first = std::ranges::find(interfaces, type) == interfaces.end();
+        std::string block = "members " + std::string(stated) + "@" + number(named.version) + "\n", notes;
+        walking.push_back(type);
+        unsigned count = 0;
+        for (info member : std::meta::nonstatic_data_members_of(type, everything)) {
+            const unsigned line = line_of(member);
+            const std::string what = name + "::" + name_of(member);
+            const info held = std::meta::dealias(std::meta::type_of(member));
+            const info form = std::meta::is_class_type(held) && std::meta::has_template_arguments(held) ? std::meta::template_of(held) : info{};
+            const std::vector<info> arguments = form == info{} ? std::vector<info>{} : std::meta::template_arguments_of(held);
+            const auto says = noted<openidl::Says>(member);
+            const bool pattern = form == ^^openidl::Bytes || form == ^^openidl::Samples || form == ^^openidl::State || form == ^^openidl::Exchange || form == ^^openidl::Gives;
+            if (!pattern) {
+                if (says) refuse(line, what + " is " + std::string(std::meta::display_string_of(held)) + ": not a pattern of the side's (3.4)");
+                continue;
+            }
+            if (!says) {
+                refuse(line, what + " has no sentence, `[[=openidl::says(...)]]' (3.4)");
+                continue;
+            }
+            if (!std::meta::is_public(member)) refuse(line, what + " is not public (3.4)");
+            sentence(says->text, line, what);
+            const bool personal = noted<openidl::Personal>(member).has_value(), carried = noted<openidl::CarriedOut>(member).has_value();
+            if (carried && says->effect != openidl::Effect::external) refuse(line, what + " is carried out, and its effect is not external (3.4)");
+            std::string kind, types;
+            std::size_t bytes = 0;
+            const auto takes = [&](info value_type, std::string part, bool asks = false) {
+                const std::size_t refused = refusals.size();
+                value(value_type, line, part + " of " + what);
+                if (refusals.size() == refused) bytes += width(value_type);
+                reach(value_type, reached);
+                const unsigned data = places<^^openidl::Data>(value_type), room = places<^^openidl::Room>(value_type);
+                if (!asks && data + room != 0) refuse(line, part + " of " + what + " names memory: what is asked of an exchange does (3.4)");
+                if (data > 1 || room > 1) refuse(line, part + " of " + what + ": at most one openidl::Data and one openidl::Room, and each there always (3.4)");
+            };
+            const auto at_once = [&](info n) {
+                const std::size_t many = std::meta::extract<std::size_t>(n);
+                if (many == 0 || many > 65535) refuse(line, what + ": from 1 to 65535 at once (3.4)");
+                return number(many);
+            };
+            sized = true;
+            if (form == ^^openidl::Bytes) kind = "bytes";
+            else if (form == ^^openidl::Samples || form == ^^openidl::State) {
+                kind = form == ^^openidl::Samples ? "samples" : "state";
+                takes(arguments[0], "the value");
+                types = "<" + spelled(arguments[0]) + ">";
+            } else if (form == ^^openidl::Exchange) {
+                kind = "exchange";
+                takes(arguments[0], "what is asked", true);
+                if (std::meta::dealias(arguments[1]) != ^^void) takes(arguments[1], "the answer");
+                types = "<" + spelled(arguments[0]) + ", " + spelled(arguments[1]) + ", " + at_once(arguments[2]) + ">";
+            } else {
+                kind = "gives";
+                takes(arguments[0], "the key");
+                const info given = std::meta::dealias(arguments[1]);
+                if (!std::meta::has_template_arguments(given) || !ours(std::meta::template_of(given)) || !noted<openidl::Named>(given))
+                    refuse(line, what + " gives " + std::string(std::meta::display_string_of(given)) + ": not an interface as members of this description (3.4)");
+                else if (std::ranges::find(walking, given) != walking.end()) refuse(line, what + " gives the interface it is in (3.4)");
+                else if (std::ranges::find(reached, given) == reached.end()) reached.push_back(given);
+                types = "<" + spelled(arguments[0]) + ", " + spelled(given) + ", " + at_once(arguments[2]) + ">";
+            }
+            sized = false;
+            constexpr std::string_view effects[] = { "read", "reversible", "irreversible", "external" };
+            const std::string effect(effects[static_cast<unsigned>(says->effect)]);
+            std::string shown = kind;
+            shown[0] = static_cast<char>(shown[0] - 'a' + 'A');
+            block += "  " + number(count) + " " + shown + types + " " + name_of(member);
+            if (effect != "read") block += " " + effect;
+            if (personal) block += " personal";
+            if (carried) block += " carried out";
+            block += "\n";
+            notes += "N\t" + name + "\t" + name_of(member) + "\t" + kind + "\t" + effect + "\t" + (personal ? "1" : "0") + "\t" + (carried ? "1" : "0") + "\t" + number(bytes) + "\t" + says->text + "\n";
+            ++count;
+        }
+        walking.pop_back();
+        if (count == 0) refuse(at, "interface " + name + " has no member (3.4)");
+        if (count > 64) refuse(at, "interface " + name + " has more than 64 members (3.4)");
+        if (first) {
+            interfaces.push_back(type);
+            records += "M\t" + name + "\t" + number(at) + "\t" + std::string(stated) + "\t" + number(named.version) + "\n" + notes;
+        }
+        return block;
+    }
+    // The values and enumerations a value has in it, itself included.
+    consteval void reach(info type, std::vector<info>& reached) {
+        type = std::meta::dealias(type);
+        if (!std::meta::is_enum_type(type) && !std::meta::is_class_type(type)) return;
+        if (std::meta::is_class_type(type) && std::meta::has_template_arguments(type)) {
+            const std::vector<info> arguments = std::meta::template_arguments_of(type);
+            if (std::meta::is_type(arguments[0])) reach(arguments[0], reached);
+            return;
+        }
+        if (in_library(type) || !ours(type) || std::ranges::find(reached, type) != reached.end()) return;
+        reached.push_back(type);
+        if (std::meta::is_class_type(type))
+            for (info field : std::meta::nonstatic_data_members_of(type, everything)) reach(std::meta::type_of(field), reached);
+    }
+    // The blocks of clause 4, its own first.
+    consteval void described(info type) {
+        std::vector<info> reached;
+        std::string own = members(type, reached);
+        std::vector<std::string> blocks;
+        for (std::size_t i = 0; i < reached.size(); ++i) {
+            const info one = reached[i];
+            if (std::meta::is_class_type(one) && std::meta::has_template_arguments(one)) blocks.push_back(members(one, reached));
+            else if (std::meta::is_class_type(one)) {
+                std::string block = "value " + qualified(one) + "\n";
+                for (info field : std::meta::nonstatic_data_members_of(one, everything)) block += "  " + spelled(std::meta::type_of(field)) + " " + name_of(field) + "\n";
+                blocks.push_back(block);
+            } else {
+                const info under = std::meta::dealias(std::meta::underlying_type(one));
+                std::string block = "enum " + qualified(one) + " " + spelled(under) + "\n";
+                for (info each : std::meta::enumerators_of(one)) {
+                    block += "  " + name_of(each) + " = ";
+                    const long long value = integer_of(each);
+                    block += std::meta::is_signed_type(under) && value < 0 ? "-" + number(0 - static_cast<unsigned long long>(value)) : number(static_cast<unsigned long long>(value));
+                    block += "\n";
+                }
+                blocks.push_back(block);
+            }
+        }
+        std::ranges::sort(blocks);
+        for (const std::string& block : blocks) own += block;
+        for (char& c : own)
+            if (c == '\n') c = '\x1f';
+        records += "D\t" + qualified(std::meta::template_of(type)) + "\t" + own + "\n";
+    }
+    template <class T> static consteval long long held(info constant) { return static_cast<long long>(std::meta::extract<T>(constant)); }
+    static consteval long long integer_of(info enumerator) {
+        const info reader = std::meta::substitute(^^held, { std::meta::type_of(enumerator) });
+        return std::meta::extract<long long (*)(info)>(reader)(std::meta::constant_of(enumerator));
     }
 
     consteval void interface(info type) {
@@ -325,6 +589,13 @@ struct reading {
                 if (!in_library(member)) scope(member);
                 continue;
             }
+            if (std::meta::is_class_template(member)) {
+                // One whose only parameter is the side, and that has a name.
+                if (!ours(member) || !std::meta::can_substitute(member, { ^^openidl::Here })) continue;
+                const info type = std::meta::substitute(member, { ^^openidl::Here });
+                if (std::meta::is_complete_type(type) && noted<openidl::Named>(type)) described(type);
+                continue;
+            }
             if (!std::meta::is_type(member) || std::meta::is_type_alias(member) || !std::meta::is_class_type(member)) continue;
             if (!ours(member) || !std::meta::is_complete_type(member) || !std::meta::is_polymorphic_type(member)) continue;
             if (std::meta::is_base_of_type(^^std::exception, member)) continue;
@@ -338,6 +609,7 @@ consteval std::string report() {
     found.scope(^^::);
     if (found.refusals.empty()) {
         for (info type : found.interfaces) {
+            if (std::meta::has_template_arguments(type)) continue;
             std::vector<std::string> seen{ qualified(type) };
             found.reach_functions(type, seen);
             found.records += "R";
