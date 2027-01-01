@@ -187,7 +187,7 @@ struct [[=openidl::named("example.org/kiln", 1)]] Kiln {
 9. A value is as in 3.3 and has a greatest size: in place of a string, a vector, a map or a buffer there is
    `openidl::Bounded<T, N>`, at most N values of T, and `openidl::Bounded<char, N>` is a text. `openidl::Instant` is
    nanoseconds of the monotonic clock of who says it. An integer is of a stated width; what is generated does not compile
-   where one has another than in the description.
+   where the values of a member have together another number of bytes than by the description.
 10. The reasons of 5.1 are all there are. What an interface has to say beyond them --- no acknowledgement on a bus, a
     door that is open --- is part of its answer.
 

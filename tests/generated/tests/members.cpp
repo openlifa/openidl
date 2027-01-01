@@ -149,7 +149,23 @@ void conversation() {
 
 }  // namespace
 
+// Both forms in one program: what each calls by a name is its own.
+void together() {
+    openidl::Gives<std::uint32_t, acme::Pin<openidl::Here>> gives;
+    (void)gives.open(1, 1), gives.end(1, openidl::Error::gone);
+    const std::optional<openidl::Gone> gone = gives.next();
+    const auto side = openidl::Side::create();
+    bool ended = false;
+    try {
+        (void)side->make<both::Shown>();
+    } catch (const openidl::Ended&) {
+        ended = true;
+    }
+    check(gone && gone->number == 1 && ended, "both forms in one program");
+}
+
 int main() {
+    together();
     tables();
     values();
     conversation();

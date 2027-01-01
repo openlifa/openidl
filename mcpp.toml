@@ -1,3 +1,7 @@
+# A package beside this one is published by its version.
+[workspace]
+members = ["members"]
+
 [package]
 namespace   = "openlifa"
 name        = "openidl"

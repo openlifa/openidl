@@ -351,7 +351,7 @@ void turns() {
     const auto asked = pin.transfers.take();
     pin.transfers.answer(asked->number, {});
     both.kiln.pins.end(4, Error::gone);
-    std::optional<Ended> ended;
+    std::optional<Gone> ended;
     std::map<std::uint32_t, bool> answers;
     for (int i = 0; i < 20 && !ended; ++i) once(), ended = both.remote->pins.next();
     while (const auto one = there.transfers.next()) answers[one->number] = one->result.has_value();
@@ -453,6 +453,13 @@ void wrong() {
     check(!user_takes(message(U{ 13 }, U{ 0 }, U{ 3 }, U{ 0 }, U{ 5 }, U{ 5 }, U{ 0 }, true)), "more than there is room for");
     check(!user_takes(message(U{ 13 }, U{ 0 }, U{ 4 }, U{ 6 })), "an answer to what was not asked");
     check(!user_takes(message(U{ 17 }, U{ 0 }, U{ 5 }, U{ 6 })), "the end of an object there is not");
+    {
+        Apart both;
+        both.pass();
+        (void)both.remote->pins.open(5, 1);
+        check(!both.remote.hear(message(U{ 17 }, U{ 0 }, U{ 5 }, U{ 6 })), "nor of one that it was not told of yet");
+        check(both.remote.hear(message(U{ 257 }, U{ 5 }, true)) && !both.remote->pins.at(5)->level.now(), "what is said of it is passed over");
+    }
     Settled<Kiln> small;
     small.most = 16;
     Apart both(small);

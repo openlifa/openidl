@@ -399,6 +399,8 @@ struct reading {
                 const info given = std::meta::dealias(arguments[1]);
                 if (!std::meta::has_template_arguments(given) || !ours(std::meta::template_of(given)) || !noted<openidl::Named>(given))
                     refuse(line, what + " gives " + std::string(std::meta::display_string_of(given)) + ": not an interface as members of this description (3.4)");
+                else if (const info around = std::meta::parent_of(std::meta::template_of(given)); around != ^^:: && !std::meta::is_namespace(around))
+                    refuse(line, what + " gives " + qualified(std::meta::template_of(given)) + ", a class of a class: an interface is a class of a namespace (3.4)");
                 else if (std::ranges::find(walking, given) != walking.end()) refuse(line, what + " gives the interface it is in (3.4)");
                 else if (std::ranges::find(reached, given) == reached.end()) reached.push_back(given);
                 types = "<" + spelled(arguments[0]) + ", " + spelled(given) + ", " + at_once(arguments[2]) + ">";

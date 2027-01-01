@@ -389,7 +389,7 @@ public:
 };
 
 /// An object that is no more, and why.
-struct Ended {
+struct Gone {
     std::uint32_t number = 0;
     Error why = Error::gone;
 };
@@ -460,10 +460,10 @@ public:
         else if (!slot->why) tell_provider();
     }
     /// Which is no more, and why: once for each. What it still holds can be read until `done'.
-    std::optional<Ended> next() {
+    std::optional<Gone> next() {
         if (ended_.empty()) return std::nullopt;
         Slot& slot = slots_[ended_.take()];
-        const Ended ended{ slot.number, *slot.why };
+        const Gone ended{ slot.number, *slot.why };
         slot.told = true;
         if (slot.left) slot.number = 0;
         return ended;
@@ -793,6 +793,12 @@ template <class I, class Carrier, bool Provides, std::size_t Most> class Talk {
         }
         return false;
     }
+    // The other side can only speak of an object it was told of.
+    template <class M> static bool spoken_of(M& gives, std::uint32_t number) {
+        for (const auto& slot : Inner::slots(gives))
+            if (slot.number == number) return slot.taken;
+        return false;
+    }
     template <class Slots> static std::size_t at(const Slots& slots, std::uint32_t number) {
         std::size_t i = 0;
         while (slots[i].number != number) ++i;
@@ -929,7 +935,7 @@ template <class I, class Carrier, bool Provides, std::size_t Most> class Talk {
             return Heard::yes;
         } else {
             std::uint32_t reason = 0;
-            if (part != 1 || !in.number(reason) || reason == 0 || !in.finished() || !gives.at(number)) return Heard::no;
+            if (part != 1 || !in.number(reason) || reason == 0 || !in.finished() || !spoken_of(gives, number)) return Heard::no;
             gives.end(number, error_of(reason));
             return Heard::yes;
         }
@@ -946,7 +952,7 @@ template <class I, class Carrier, bool Provides, std::size_t Most> class Talk {
                 if (number / range < begins || number / range >= under) return;
                 auto& slots = Inner::slots(member);
                 for (std::size_t i = 0; i < slots.size(); ++i)
-                    if (result == Heard::passed && slots[i].number != 0 && !slots[i].why)
+                    if (result == Heard::passed && slots[i].number != 0 && !slots[i].why && (Provides || slots[i].taken))
                         result = hears_all(slots[i].object, std::get<place>(halves.each).objects[i], begins, slots[i].number, number, of, from);
             }
         });
