@@ -50,7 +50,7 @@ struct Line {
 
 int main() {
     std::println("{}", Members<Kiln>::description);
-    for (const auto& member : Members<Kiln>::list) std::println("{}: {}", member.name, member.says);
+    for (const auto& member : Members<Kiln>::list) std::println("{}: {}", member.name, member.summary);
 
     std::println("here:");
     Maker maker;

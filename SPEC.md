@@ -57,7 +57,7 @@ the values of 3.3:
 | `openidl::Bounded<T, N>` | at most N values of T; of `char`, a text |
 | `openidl::Handle<Kind>` | a handle of a kind (memory, file, stream, link) |
 | `openidl::Result<T, E>` | an answer or a stated failure |
-| `[[=openidl::interface{"name"}]]`, `[[=openidl::since{major, minor}]]` | the interface's name, the version a declaration appeared in |
+| `[[=openidl::interface("name", version)]]`, `[[=openidl::since{version}]]` | the interface's name and version; the version a declaration appeared in |
 | `[[=openidl::max{n}]]`, `[[=openidl::range{lo, hi}]]` | bounds |
 | `[[=openidl::clause{"id"}]]` | the requirement a declaration answers |
 
@@ -136,23 +136,23 @@ import openidl.members;
 export namespace acme {
 enum class Stage { off, heating, holding, cooling };
 struct Inside  { double celsius = 0; openidl::Instant when{}; };
-struct Program { [[=openidl::says("degrees Celsius")]] double celsius = 0; double minutes = 0; };
+struct Program { [[=openidl::summary("degrees Celsius")]] double celsius = 0; double minutes = 0; };
 struct Runs    { Stage stage{}; };
 template <class Side>
-struct [[=openidl::named("example.org/kiln", 1)]] Kiln {
-    [[=openidl::says("the temperature inside, once a second")]]
+struct [[=openidl::interface("example.org/kiln", 1)]] Kiln {
+    [[=openidl::summary("the temperature inside, once a second")]]
     Side::template Samples<Inside> inside;
-    [[=openidl::says("heats to so much and holds it so long", openidl::Effect::external), =openidl::carried_out]]
+    [[=openidl::summary("heats to so much and holds it so long"), =openidl::external, =openidl::carried_out]]
     Side::template State<Program> program;
-    [[=openidl::says("what it does now")]]
+    [[=openidl::summary("what it does now")]]
     Side::template State<Runs> runs;
 };
 }
 ```
 
 1. The interface is a class template of a namespace with one parameter, the **side**, which says what holds its
-   members; `openidl::Here` holds them in the object itself. `named` gives its name and its version; a name that
-   begins with a domain is whoever's the domain is. It has no base class, and each member that has a sentence (`says`)
+   members; `openidl::Here` holds them in the object itself. The note `interface` gives its name and its version; a
+   name that begins with a domain is whoever's the domain is. It has no base class, and each member that has a `summary`
    is of one of the patterns, taken from the side. A pattern without one is refused, and a member that is none is not
    part of the interface. There are at most 64.
 2. Whoever implements an interface is its *provider*, and whoever calls it its *user*. **A pattern has the same verbs in
@@ -191,14 +191,17 @@ struct [[=openidl::named("example.org/kiln", 1)]] Kiln {
 10. The reasons of 5.1 are all there are. What an interface has to say beyond them --- no acknowledgement on a bus, a
     door that is open --- is part of its answer.
 
-**The notes** are for people and agents, and for what may be done without asking:
+**The notes** are for people and agents, and for what may be done without asking, one for each fact:
 
 | Note | Of | What it says |
 |---|---|---|
-| `says("...")`, `says("...", effect)` | a member | a sentence; the effect of using it by openas's classes, `read` where none is said |
-| `says("...")` | a field of a value | a sentence, or its unit |
-| `personal` | a member | it is of a person: what they say, write, or look like |
+| `interface("name", version)` | the interface | its name and its version |
+| `summary("...")` | a member, a field of a value | a sentence; of a number, its unit |
+| `reversible`, `irreversible`, `external` | a member | the effect of using it, by openas's classes (openas 3.1); `read` where none is said |
+| `named` | a member | only a grant that names it lets it be used (openas 3.5): it is of a person, or nobody can ever undo it |
 | `carried_out` | a member whose effect is `external` | the provider goes on with it when its user is gone. Without the note it is held by the user, and goes back to what is safe |
+
+What a member's use does, and who may do it, is openas's to define; an interface says which of its words apply.
 
 ## 4. The description
 
@@ -225,7 +228,7 @@ value acme::Image
 | Block | First line | A line |
 |---|---|---|
 | an interface | `interface <name>` | `<number> <result> <function>(<parameter>, ...)`, then ` const` for a function of a constant object, then ` {}` for one with a default |
-| an interface as members | `members <name>@<version>` | `<number> <pattern>[<<types>>] <member>`, the number from 0, an exchange and what gives objects with how many at once; then ` <effect>` for one that is not `read`, ` personal`, ` carried out` |
+| an interface as members | `members <name>@<version>` | `<number> <pattern>[<<types>>] <member>`, the number from 0, an exchange and what gives objects with how many at once; then ` <effect>` for one that is not `read`, ` named`, ` carried out` |
 | a structure | `value <name>` | `<type> <field>` |
 | an enumeration | `enum <name> <integer>` | `<enumerator> = <value>` |
 
@@ -240,7 +243,7 @@ members example.org/kiln@1
   2 State<acme::Runs> runs
 ```
 
-A sentence is not part of the description: it may be written better without making another interface.
+A summary is not part of the description: it may be written better without making another interface.
 
 ## 5. The encoding
 
@@ -381,8 +384,8 @@ An enumerator one side does not have reaches it as the integer it is.
 **An interface as members** grows by members alone, after the last; its values and enumerations do not. How many
 members each side has is what they have to tell each other: **neither says a message of a member the other does not
 have**, and on this side such a member is at its end, for the reason 5. Any other change, one put between or taken
-away as well, is another version. An effect, and whether a member is personal or carried out, do not make two
-interfaces different: of two effects the higher holds, a member is personal where either side says so, and held by the
+away as well, is another version. An effect, and whether a member is named or carried out, do not make two
+interfaces different: of two effects the higher holds, a member is named where either side says so, and held by the
 user where either does.
 
 ### 7.1 Earlier forms

@@ -8,7 +8,7 @@ value acme::Program
   double celsius
 --- theirs
 members example.org/kiln@1
-  0 Samples<acme::Inside> inside personal
+  0 Samples<acme::Inside> inside named
   1 State<acme::Program> program
 value acme::Inside
   double celsius

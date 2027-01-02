@@ -30,9 +30,9 @@ struct type {
 // An interface as members (3.4).
 struct member {
     std::string name, pattern, effect;
-    bool personal = false, carried_out = false;
+    bool named = false, carried_out = false;
     unsigned width = 0;  // the bytes its values have at most
-    std::string says;
+    std::string summary;
 };
 struct with_members {
     std::string name;  // `acme::Kiln'
@@ -42,7 +42,7 @@ struct with_members {
     std::vector<std::string> description;  // its lines
 };
 struct field_note {
-    std::string value, field, says;
+    std::string value, field, summary;
 };
 struct reading {
     std::vector<interface> interfaces;
@@ -353,17 +353,17 @@ std::string members_of(const reading& read, const with_members& of) {
     std::string at, list, fields, description, widths;
     for (const member& m : of.members) {
         at += std::format("{}&::{}<Side>::{}", at.empty() ? "" : ", ", of.name, m.name);
-        list += std::format("        {{ {}, {}, ::openidl::Pattern::{}, ::openidl::Effect::{}, {}, {} }},\n", literal(m.name), literal(m.says), m.pattern,
-                            m.effect, m.personal, m.carried_out);
+        list += std::format("        {{ {}, {}, ::openidl::Pattern::{}, ::openidl::Effect::{}, {}, {} }},\n", literal(m.name), literal(m.summary), m.pattern,
+                            m.effect, m.named, m.carried_out);
     }
     for (const member& m : of.members)
         widths += std::format("static_assert(::openidl::width_of<decltype(::{}<::openidl::Here>::{})>() == {}, \"openidl: an integer of {} has another width here "
                               "than in its description: state it, as std::int32_t does\");\n", of.name, m.name, m.width, m.name);
-    // The sentences of the fields of what it reaches.
+    // The summaries of the fields of what it reaches.
     std::size_t noted = 0;
     for (const field_note& note : read.notes)
         if (std::ranges::contains(of.description, "value " + note.value))
-            ++noted, fields += std::format("        {{ {}, {}, {} }},\n", literal(note.value), literal(note.field), literal(note.says));
+            ++noted, fields += std::format("        {{ {}, {}, {} }},\n", literal(note.value), literal(note.field), literal(note.summary));
     for (const std::string& line : of.description)
         if (!line.empty()) description += "\n        " + literal(line + "\n");
     return std::format(
@@ -385,7 +385,7 @@ module_text(const source& file, const module_facts& facts, const reading& read, 
     composed parts;
     for (const auto& i : read.interfaces) proxy(parts, file, i, as);
     if (read.interfaces.empty() && read.as_members.empty())
-        parts.refusals.emplace_back(facts.declaration_line, "no interface: a class with virtual functions (3.2), or a class template that is named (3.4)");
+        parts.refusals.emplace_back(facts.declaration_line, "no interface: a class with virtual functions (3.2), or a class template that is an openidl::interface (3.4)");
     if (!parts.refusals.empty()) return std::unexpected(parts.refusals);
 
     std::string out = facts.declared.substr(0, facts.after_declaration);

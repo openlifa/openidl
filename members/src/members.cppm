@@ -17,44 +17,44 @@ constexpr Error error_of(std::uint32_t reason) {
     return reason >= 1 && reason <= std::to_underlying(Error::damaged) ? static_cast<Error>(reason) : Error::cannot;
 }
 
-/// What using a member does, by openas's classes.
+/// What using a member does, by openas's classes (openas 3.1).
 enum class Effect : std::uint32_t { read, reversible, irreversible, external };
 enum class Pattern : std::uint32_t { bytes, exchange, samples, state, gives };
 
 /// The notes of a declaration. They are read by the generator, and by a compiler that has annotations; the
 /// module that is generated has them as comments.
-template <std::size_t N> struct Says {
-    char text[N]{};
-    Effect effect = Effect::read;
-};
-template <std::size_t N> consteval Says<N> says(const char (&text)[N], Effect effect = Effect::read) {
-    Says<N> note{ {}, effect };
-    for (std::size_t i = 0; i < N; ++i) note.text[i] = text[i];
-    return note;
-}
-template <std::size_t N> struct Named {
+template <std::size_t N> struct InterfaceNote {
     char name[N]{};
     std::uint32_t version = 1;
 };
-template <std::size_t N> consteval Named<N> named(const char (&name)[N], std::uint32_t version) {
-    Named<N> note{ {}, version };
+template <std::size_t N> consteval InterfaceNote<N> interface(const char (&name)[N], std::uint32_t version) {
+    InterfaceNote<N> note{ {}, version };
     for (std::size_t i = 0; i < N; ++i) note.name[i] = name[i];
     return note;
 }
-struct Personal {};
-struct CarriedOut {};
-inline constexpr Personal personal{};
-inline constexpr CarriedOut carried_out{};
+template <std::size_t N> struct SummaryNote {
+    char text[N]{};
+};
+template <std::size_t N> consteval SummaryNote<N> summary(const char (&text)[N]) {
+    SummaryNote<N> note{};
+    for (std::size_t i = 0; i < N; ++i) note.text[i] = text[i];
+    return note;
+}
+inline constexpr Effect reversible = Effect::reversible, irreversible = Effect::irreversible, external = Effect::external;
+struct NamedNote {};
+struct CarriedOutNote {};
+inline constexpr NamedNote named{};
+inline constexpr CarriedOutNote carried_out{};
 
 /// What the notes of a member say, and of a field of a value.
 struct Member {
-    std::string_view name, says;
+    std::string_view name, summary;
     Pattern pattern = Pattern::state;
     Effect effect = Effect::read;
-    bool personal = false, carried_out = false;
+    bool named = false, carried_out = false;
 };
 struct Field {
-    std::string_view value, name, says;
+    std::string_view value, name, summary;
 };
 /// What the generator states of an interface: `name' and `version', `at' (a tuple of member pointers), `list' (a `Member'
 /// for each), `fields' (a `Field' for each that has a sentence) and `description' (clause 4).

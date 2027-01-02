@@ -100,9 +100,11 @@ export namespace acme {
 struct Inside  { double celsius = 0; openidl::Instant when{}; };
 struct Program { double celsius = 0, minutes = 0; };
 template <class Side>
-struct [[=openidl::named("example.org/kiln", 1)]] Kiln {
-    [[=openidl::says("the temperature inside, once a second")]]                            Side::template Samples<Inside> inside;
-    [[=openidl::says("heats to so much and holds it so long", openidl::Effect::external)]] Side::template State<Program>  program;
+struct [[=openidl::interface("example.org/kiln", 1)]] Kiln {
+    [[=openidl::summary("the temperature inside, once a second")]]
+    Side::template Samples<Inside> inside;
+    [[=openidl::summary("heats to so much and holds it so long"), =openidl::external]]
+    Side::template State<Program> program;
 };
 }
 ```

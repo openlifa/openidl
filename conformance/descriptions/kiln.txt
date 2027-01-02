@@ -2,7 +2,7 @@ members example.org/kiln@1
   0 Samples<acme::Inside> inside
   1 State<acme::Program> program external carried out
   2 State<acme::Runs> runs
-  3 Exchange<acme::Transfer, void, 4> reads personal
+  3 Exchange<acme::Transfer, void, 4> reads named
   4 Exchange<acme::Transfer, std::uint32_t, 1> writes irreversible
   5 Gives<std::uint32_t, example.org/pin@1, 2> contacts
   6 Bytes console reversible

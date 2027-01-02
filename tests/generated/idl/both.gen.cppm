@@ -13,8 +13,8 @@ struct Shown {
     virtual ~Shown() = default;
     virtual Mark mark(const Mark& given) = 0;
 };
-template <class Side> struct /*[[=openidl::named("both.marks", 2)]]*/ Marks {
-    /*[[=openidl::says("a mark")]]*/ typename Side::template State<Mark> mark;
+template <class Side> struct /*[[=openidl::interface("both.marks", 2)]]*/ Marks {
+    /*[[=openidl::summary("a mark")]]*/ typename Side::template State<Mark> mark;
 };
 }
 

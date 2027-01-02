@@ -58,14 +58,15 @@ public:
     constexpr Bounded(std::string_view) requires std::same_as<T, char> {}
 };
 enum class Effect : std::uint32_t { read, reversible, irreversible, external };
-struct Says { const char* text; Effect effect; };
-consteval Says says(std::string_view text, Effect effect = Effect::read) { return { std::define_static_string(text), effect }; }
-struct Named { const char* name; std::uint32_t version; };
-consteval Named named(std::string_view name, std::uint32_t version) { return { std::define_static_string(name), version }; }
-struct Personal {};
-struct CarriedOut {};
-inline constexpr Personal personal{};
-inline constexpr CarriedOut carried_out{};
+inline constexpr Effect reversible = Effect::reversible, irreversible = Effect::irreversible, external = Effect::external;
+struct InterfaceNote { const char* name; std::uint32_t version; };
+consteval InterfaceNote interface(std::string_view name, std::uint32_t version) { return { std::define_static_string(name), version }; }
+struct SummaryNote { const char* text; };
+consteval SummaryNote summary(std::string_view text) { return { std::define_static_string(text) }; }
+struct NamedNote {};
+struct CarriedOutNote {};
+inline constexpr NamedNote named{};
+inline constexpr CarriedOutNote carried_out{};
 template <std::size_t N = 64> struct Bytes {};
 template <class T, std::size_t N = 8> struct Samples {};
 template <class T> struct State {};
@@ -155,7 +156,7 @@ consteval std::string spelled(info type) {
         if (form == ^^std::optional) return "std::optional<" + spelled(arguments[0]) + ">";
         if (form == ^^std::array || form == ^^openidl::Bounded)
             return (form == ^^std::array ? "std::array<" : "openidl::Bounded<") + spelled(arguments[0]) + ", " + number(std::meta::extract<std::size_t>(arguments[1])) + ">";
-        if (const auto name = noted<openidl::Named>(type)) return std::string(name->name) + "@" + number(name->version);
+        if (const auto name = noted<openidl::InterfaceNote>(type)) return std::string(name->name) + "@" + number(name->version);
         return std::string(std::meta::display_string_of(type));
     }
     return std::meta::is_class_type(type) || std::meta::is_enum_type(type) ? qualified(type) : std::string(std::meta::display_string_of(type));
@@ -298,9 +299,9 @@ struct reading {
             }
             record += "\t" + name_of(field);
             value(std::meta::type_of(field), line_of(field), name + "::" + name_of(field));
-            if (const auto says = noted<openidl::Says>(field); says && sized) {
-                sentence(says->text, line_of(field), name + "::" + name_of(field));
-                records += "W\t" + name + "\t" + name_of(field) + "\t" + says->text + "\n";
+            if (const auto summary = noted<openidl::SummaryNote>(field); summary && sized) {
+                sentence(summary->text, line_of(field), name + "::" + name_of(field));
+                records += "W\t" + name + "\t" + name_of(field) + "\t" + summary->text + "\n";
             }
         }
         walking.pop_back();
@@ -311,9 +312,9 @@ struct reading {
     }
 
     consteval void sentence(std::string_view text, unsigned line, std::string where) {
-        if (text.empty()) refuse(line, where + ": its sentence is empty (3.4)");
+        if (text.empty()) refuse(line, where + ": its summary is empty (3.4)");
         for (const char c : text)
-            if (static_cast<unsigned char>(c) < 32 || c == 127) return refuse(line, where + ": its sentence is one line (3.4)");
+            if (static_cast<unsigned char>(c) < 32 || c == 127) return refuse(line, where + ": its summary is one line (3.4)");
     }
     template <info Kind> consteval unsigned places(info type) {
         type = std::meta::dealias(type);
@@ -335,7 +336,7 @@ struct reading {
     consteval std::string members(info type, std::vector<info>& reached) {
         const unsigned at = line_of(std::meta::template_of(type));
         const std::string name = qualified(std::meta::template_of(type));
-        const openidl::Named named = *noted<openidl::Named>(type);
+        const openidl::InterfaceNote named = *noted<openidl::InterfaceNote>(type);
         const std::string_view stated = named.name;
         if (stated.empty() || named.version == 0
             || !std::ranges::all_of(stated, [](char c) { return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '.' || c == '-' || c == '_' || c == '/'; }))
@@ -352,20 +353,23 @@ struct reading {
             const info held = std::meta::dealias(std::meta::type_of(member));
             const info form = std::meta::is_class_type(held) && std::meta::has_template_arguments(held) ? std::meta::template_of(held) : info{};
             const std::vector<info> arguments = form == info{} ? std::vector<info>{} : std::meta::template_arguments_of(held);
-            const auto says = noted<openidl::Says>(member);
+            const auto summary = noted<openidl::SummaryNote>(member);
             const bool pattern = form == ^^openidl::Bytes || form == ^^openidl::Samples || form == ^^openidl::State || form == ^^openidl::Exchange || form == ^^openidl::Gives;
             if (!pattern) {
-                if (says) refuse(line, what + " is " + std::string(std::meta::display_string_of(held)) + ": not a pattern of the side's (3.4)");
+                if (summary) refuse(line, what + " is " + std::string(std::meta::display_string_of(held)) + ": not a pattern of the side's (3.4)");
                 continue;
             }
-            if (!says) {
-                refuse(line, what + " has no sentence, `[[=openidl::says(...)]]' (3.4)");
+            if (!summary) {
+                refuse(line, what + " has no summary, `[[=openidl::summary(...)]]' (3.4)");
                 continue;
             }
             if (!std::meta::is_public(member)) refuse(line, what + " is not public (3.4)");
-            sentence(says->text, line, what);
-            const bool personal = noted<openidl::Personal>(member).has_value(), carried = noted<openidl::CarriedOut>(member).has_value();
-            if (carried && says->effect != openidl::Effect::external) refuse(line, what + " is carried out, and its effect is not external (3.4)");
+            sentence(summary->text, line, what);
+            const openidl::Effect does = noted<openidl::Effect>(member).value_or(openidl::Effect::read);
+            if (std::ranges::count(std::meta::annotations_of(member), std::meta::dealias(^^openidl::Effect), [](info note) { return std::meta::remove_cv(std::meta::type_of(note)); }) > 1)
+                refuse(line, what + " has two effects (3.4)");
+            const bool by_name = noted<openidl::NamedNote>(member).has_value(), carried = noted<openidl::CarriedOutNote>(member).has_value();
+            if (carried && does != openidl::Effect::external) refuse(line, what + " is carried out, and its effect is not external (3.4)");
             std::string kind, types;
             std::size_t bytes = 0;
             const auto takes = [&](info value_type, std::string part, bool asks = false) {
@@ -397,7 +401,7 @@ struct reading {
                 kind = "gives";
                 takes(arguments[0], "the key");
                 const info given = std::meta::dealias(arguments[1]);
-                if (!std::meta::has_template_arguments(given) || !ours(std::meta::template_of(given)) || !noted<openidl::Named>(given))
+                if (!std::meta::has_template_arguments(given) || !ours(std::meta::template_of(given)) || !noted<openidl::InterfaceNote>(given))
                     refuse(line, what + " gives " + std::string(std::meta::display_string_of(given)) + ": not an interface as members of this description (3.4)");
                 else if (const info around = std::meta::parent_of(std::meta::template_of(given)); around != ^^:: && !std::meta::is_namespace(around))
                     refuse(line, what + " gives " + qualified(std::meta::template_of(given)) + ", a class of a class: an interface is a class of a namespace (3.4)");
@@ -407,15 +411,15 @@ struct reading {
             }
             sized = false;
             constexpr std::string_view effects[] = { "read", "reversible", "irreversible", "external" };
-            const std::string effect(effects[static_cast<unsigned>(says->effect)]);
+            const std::string effect(effects[static_cast<unsigned>(does)]);
             std::string shown = kind;
             shown[0] = static_cast<char>(shown[0] - 'a' + 'A');
             block += "  " + number(count) + " " + shown + types + " " + name_of(member);
             if (effect != "read") block += " " + effect;
-            if (personal) block += " personal";
+            if (by_name) block += " named";
             if (carried) block += " carried out";
             block += "\n";
-            notes += "N\t" + name + "\t" + name_of(member) + "\t" + kind + "\t" + effect + "\t" + (personal ? "1" : "0") + "\t" + (carried ? "1" : "0") + "\t" + number(bytes) + "\t" + says->text + "\n";
+            notes += "N\t" + name + "\t" + name_of(member) + "\t" + kind + "\t" + effect + "\t" + (by_name ? "1" : "0") + "\t" + (carried ? "1" : "0") + "\t" + number(bytes) + "\t" + summary->text + "\n";
             ++count;
         }
         walking.pop_back();
@@ -595,7 +599,7 @@ struct reading {
                 // One whose only parameter is the side, and that has a name.
                 if (!ours(member) || !std::meta::can_substitute(member, { ^^openidl::Here })) continue;
                 const info type = std::meta::substitute(member, { ^^openidl::Here });
-                if (std::meta::is_complete_type(type) && noted<openidl::Named>(type)) described(type);
+                if (std::meta::is_complete_type(type) && noted<openidl::InterfaceNote>(type)) described(type);
                 continue;
             }
             if (!std::meta::is_type(member) || std::meta::is_type_alias(member) || !std::meta::is_class_type(member)) continue;

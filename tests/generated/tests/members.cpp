@@ -36,11 +36,11 @@ void tables() {
     if (wanted != Table::description) std::println("FAIL kiln.txt:\n{}", Table::description), ++failures;
     check(Table::name == "example.org/kiln" && Table::version == 1 && Table::list.size() == 7, "its name and its members");
     const auto& program = Table::list[1];
-    check(program.name == "program" && program.says == "heats to so much and holds it so long" && program.pattern == openidl::Pattern::state
-              && program.effect == openidl::Effect::external && program.carried_out && !program.personal, "what a member's notes say");
-    check(Table::list[3].personal && Table::list[0].effect == openidl::Effect::read, "one of a person, and one that is read");
+    check(program.name == "program" && program.summary == "heats to so much and holds it so long" && program.pattern == openidl::Pattern::state
+              && program.effect == openidl::Effect::external && program.carried_out && !program.named, "what a member's notes say");
+    check(Table::list[3].named && Table::list[0].effect == openidl::Effect::read, "one that a grant names, and one that is read");
     check(Table::fields.size() == 2 && Table::fields[0].value == "acme::Inside" && Table::fields[0].name == "celsius"
-              && Table::fields[0].says == "degrees Celsius; \"inside\", not [[outside]]", "what a field's notes say");
+              && Table::fields[0].summary == "degrees Celsius; \"inside\", not [[outside]]", "what a field's notes say");
     // The same whatever side holds them.
     check(openidl::Members<acme::Kiln<Other>>::description == Table::description, "on every side");
     const auto as_members = openidl::Members<both::Marks<openidl::Here>>::description;

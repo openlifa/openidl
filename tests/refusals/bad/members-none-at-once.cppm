@@ -3,5 +3,5 @@ export module bad;
 import std;
 import openidl.members;
 export namespace bad {
-struct Ask { int n = 0; }; template <class Side> struct [[=openidl::named("bad", 1)]] Lamp { [[=openidl::says("asks")]] Side::template Exchange<Ask, void, 0> asks; };
+struct Ask { int n = 0; }; template <class Side> struct [[=openidl::interface("bad", 1)]] Lamp { [[=openidl::summary("asks")]] Side::template Exchange<Ask, void, 0> asks; };
 }

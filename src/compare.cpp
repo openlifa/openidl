@@ -34,7 +34,7 @@ std::vector<Block> blocks_of(std::string_view text) {
 std::string_view without_default(std::string_view line, bool member) {
     if (line.ends_with(" {}")) line.remove_suffix(3);
     if (member)
-        for (const std::string_view word : { " carried out", " personal", " external", " irreversible", " reversible" })
+        for (const std::string_view word : { " carried out", " named", " external", " irreversible", " reversible" })
             if (line.ends_with(word)) line.remove_suffix(word.size());
     return line;
 }

@@ -9,11 +9,11 @@ export namespace acme {
 enum class Stage { off, heating, holding, cooling };
 enum class Fault : std::int8_t { none, door = -3, element = 9 };
 struct Inside {
-    /*[[=openidl::says("degrees Celsius; \"inside\", not [[outside]]")]]*/ double celsius = 0;
+    /*[[=openidl::summary("degrees Celsius; \"inside\", not [[outside]]")]]*/ double celsius = 0;
     openidl::Instant when{};
 };
 struct Program {
-    /*[[=openidl::says("degrees Celsius")]]*/ double celsius = 0;
+    /*[[=openidl::summary("degrees Celsius")]]*/ double celsius = 0;
     double minutes = 0;
 };
 struct Runs {
@@ -26,27 +26,27 @@ struct Transfer { openidl::Data write; openidl::Room read; };
 
 /* A pin is an object of its own. */
 template <class Side>
-struct /*[[=openidl::named("example.org/pin", 1)]]*/ Pin {
-    /*[[=openidl::says("high or low, where it goes out", openidl::Effect::reversible)]]*/
+struct /*[[=openidl::interface("example.org/pin", 1)]]*/ Pin {
+    /*[[=openidl::summary("high or low, where it goes out"), =openidl::reversible]]*/
     typename Side::template State<bool> high;
-    /*[[=openidl::says("it has changed")]]*/ typename Side::template Samples<bool> changed;
+    /*[[=openidl::summary("it has changed")]]*/ typename Side::template Samples<bool> changed;
 };
 template <class Side>
-struct /*[[=openidl::named("example.org/kiln", 1)]]*/ Kiln {
-    /*[[=openidl::says("the temperature inside, once a second")]]*/
+struct /*[[=openidl::interface("example.org/kiln", 1)]]*/ Kiln {
+    /*[[=openidl::summary("the temperature inside, once a second")]]*/
     typename Side::template Samples<Inside> inside;
-    /*[[=openidl::says("heats to so much and holds it so long", openidl::Effect::external),
+    /*[[=openidl::summary("heats to so much and holds it so long"), =openidl::external,
       =openidl::carried_out]]*/
     typename Side::template State<Program> program;
-    /*[[=openidl::says("what it does now")]]*/
+    /*[[=openidl::summary("what it does now")]]*/
     Side::template State<Runs> runs;
-    /*[[=openidl::says("its memory of firings: who fired, and when"), =openidl::personal]]*/
+    /*[[=openidl::summary("its memory of firings: who fired, and when"), =openidl::named]]*/
     typename Side::template Exchange<Transfer, void> reads;
-    /*[[=openidl::says("replaces its program", openidl::Effect::irreversible)]]*/
+    /*[[=openidl::summary("replaces its program"), =openidl::irreversible]]*/
     typename Side::template Exchange<Transfer, std::uint32_t, 1> writes;
-    /*[[=openidl::says("a contact on its back, by its number")]]*/
+    /*[[=openidl::summary("a contact on its back, by its number")]]*/
     typename Side::template Gives<std::uint32_t, Pin, 2> contacts;
-    /*[[=openidl::says("its console", openidl::Effect::reversible)]]*/
+    /*[[=openidl::summary("its console"), =openidl::reversible]]*/
     Side::Bytes console;
     int not_a_member = 0;
 };
@@ -123,7 +123,7 @@ template <class Side> struct openidl::Members<::acme::Kiln<Side>> {
         "  0 Samples<acme::Inside> inside\n"
         "  1 State<acme::Program> program external carried out\n"
         "  2 State<acme::Runs> runs\n"
-        "  3 Exchange<acme::Transfer, void, 4> reads personal\n"
+        "  3 Exchange<acme::Transfer, void, 4> reads named\n"
         "  4 Exchange<acme::Transfer, std::uint32_t, 1> writes irreversible\n"
         "  5 Gives<std::uint32_t, example.org/pin@1, 2> contacts\n"
         "  6 Bytes console reversible\n"
