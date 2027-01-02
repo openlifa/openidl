@@ -152,7 +152,8 @@ struct [[=openidl::interface("example.org/kiln", 1)]] Kiln {
 
 1. The interface is a class template of a namespace with one parameter, the **side**, which says what holds its
    members; `openidl::Here` holds them in the object itself. The note `interface` gives its name and its version; a
-   name that begins with a domain is whoever's the domain is. It has no base class, and each member that has a `summary`
+   name that begins with a domain is whoever's the domain is. (A declaration is a module and includes no header: in a
+   text that includes Windows' COM headers `interface` is a macro of theirs.) It has no base class, and each member that has a `summary`
    is of one of the patterns, taken from the side. A pattern without one is refused, and a member that is none is not
    part of the interface. There are at most 64.
 2. Whoever implements an interface is its *provider*, and whoever calls it its *user*. **A pattern has the same verbs in
