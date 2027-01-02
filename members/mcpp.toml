@@ -1,0 +1,21 @@
+[package]
+namespace   = "openlifa"
+name        = "openidl-members"
+version     = "0.3.0"
+mcpp        = ">=2026.12.13.1"
+description = "An openidl interface as members: streams, exchanges, samples, states and objects, used the same way in one program and at the other end of a line."
+license     = "Apache-2.0"
+authors     = ["OpenLifa"]
+repo        = "https://github.com/openlifa/openidl"
+
+# The modules `openidl.values' and `openidl.members'. A package of its own: it is
+# built for processors without an operating system or a C library too, with no
+# exception, no allocation and nothing to link, and the module `openidl' is not.
+[build]
+sources = ["src/*.cppm"]
+
+[lib]
+path = "src/members.cppm"
+
+[targets.openidl-members]
+kind = "lib"

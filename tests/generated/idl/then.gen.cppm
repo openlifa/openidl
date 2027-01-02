@@ -21,7 +21,7 @@ struct Shape {
 };
 }
 
-// openidl-gen 0.2.1 (then stated as now): what follows is generated from the declarations above; do not edit.
+// openidl-gen 0.3.0 (then stated as now): what follows is generated from the declarations above; do not edit.
 #line 26 "idl/then.gen.cppm"
 namespace then::openidl_generated {
 struct Log_proxy final : ::then::Log {

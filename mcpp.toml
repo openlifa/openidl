@@ -1,7 +1,11 @@
+# A package beside this one is published by its version.
+[workspace]
+members = ["members"]
+
 [package]
 namespace   = "openlifa"
 name        = "openidl"
-version     = "0.2.1"
+version     = "0.3.0"
 mcpp        = ">=2026.12.13.1"
 description = "The run-time of an openidl interface: its values' bytes, the objects of a side, failures and the comparison of two descriptions."
 license     = "Apache-2.0"
@@ -13,6 +17,9 @@ repo        = "https://github.com/openlifa/openidl"
 [build]
 sources      = ["src/*.cppm", "src/*.cpp"]
 include_dirs = ["include"]
+
+[dependencies]
+openlifa.openidl-members = { path = "members" }
 
 [targets.openidl]
 kind = "lib"

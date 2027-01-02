@@ -11,6 +11,7 @@ module;
 export module openidl;
 
 import std;
+export import openidl.values;  // `Value' and `Enumeration', which an interface as members has too
 
 export using ::openidl_call;
 export using ::openidl_ended;
@@ -82,10 +83,6 @@ private:
 
 // ------------------------------------------- what the generator specialises
 
-/// A structure that is a value: `name', `fields' (a tuple of member pointers) and `names' of them.
-template <class T> struct Value;
-/// An enumeration: `name', `values' and `names' of its enumerators.
-template <class T> struct Enumeration;
 /// The functions of an interface: `name' and `list' (a tuple of `Function').
 template <class I> struct Functions;
 /// An interface: `name', `description', `layout', `blocks', `Proxy' and `dispatch'.

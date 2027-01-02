@@ -87,14 +87,67 @@ struct module_facts {
     std::size_t after_declaration = 0;  // the offset of the line after `export module name;'
     unsigned declaration_line = 0;
     std::string plain;                  // the text a compiler that reads no modules is given
+    std::string declared;               // the text a compiler that reads no annotations is given: each note a comment
     std::vector<std::pair<unsigned, std::string>> refusals;
 };
+
+// The text as a literal of C++.
+std::string literal(std::string_view value) {
+    std::string out = "\"";
+    for (const char c : value) {
+        if (c == '"' || c == '\\') out += '\\';
+        if (c == '\n') out += "\\n";
+        else out += c;
+    }
+    return out + "\"";
+}
+
+// The notes of an interface as members, `[[=...]]', as comments: the lines stay where they are, and `with_notes' has the
+// author's text again.
+constexpr std::string_view note_begins = "[[=", note_ends = "]]";
+std::string without_notes(const source& file, std::vector<std::pair<unsigned, std::string>>& refusals) {
+    std::string out;
+    std::size_t done = 0;
+    const auto& tokens = file.tokens;
+    const auto adjacent = [&](std::size_t i, std::string_view first, std::string_view second) {
+        return file.is(i, first) && file.is(i + 1, second) && tokens[i].end == tokens[i + 1].begin;
+    };
+    for (std::size_t i = 0; i + 2 < tokens.size(); ++i) {
+        if (!adjacent(i, "[", "[") || !adjacent(i + 1, "[", "=")) continue;
+        std::size_t end = i + 2;
+        for (int open = 2; end < tokens.size() && open != 0; ++end) {
+            if (file.is(end, "[")) ++open;
+            else if (file.is(end, "]")) --open;
+        }
+        const std::string_view note = std::string_view(file.text).substr(tokens[i].begin, tokens[end - 1].end - tokens[i].begin);
+        if (!note.ends_with(note_ends)) refusals.emplace_back(tokens[i].line, "a note ends in `]]' (3.4)");
+        if (note.contains("*/")) refusals.emplace_back(tokens[i].line, "a note has no `*/' in it (3.4)");
+        out += std::string_view(file.text).substr(done, tokens[i].begin - done);
+        out += "/*", out += note, out += "*/";
+        done = tokens[end - 1].end;
+        i = end - 1;
+    }
+    return out += std::string_view(file.text).substr(done);
+}
+std::string with_notes(std::string text) {
+    const std::string begins = "/*" + std::string(note_begins), ends = std::string(note_ends) + "*/";
+    for (std::size_t at = 0; (at = text.find(begins, at)) != std::string::npos;) {
+        const std::size_t end = text.find(ends, at);
+        if (end == std::string::npos) break;
+        text.erase(end + note_ends.size(), 2);
+        text.erase(at, 2);
+        at = end;
+    }
+    return text;
+}
 
 // What the file says of itself, and the same text with no module in it: the
 // declarations of a module, its imports and `export' are blanked.
 module_facts module_of(const source& file) {
     module_facts facts;
     facts.plain = file.text;
+    facts.declared = without_notes(file, facts.refusals);
+    if (with_notes(facts.declared) != file.text) facts.refusals.emplace_back(1, "a comment that reads `/*[[=' stands for a note, and nothing else begins so (3.4)");
     const auto blank = [&](std::size_t from, std::size_t to) {
         for (std::size_t i = from; i < to; ++i)
             if (facts.plain[i] != '\n') facts.plain[i] = ' ';
@@ -117,8 +170,9 @@ module_facts module_of(const source& file) {
             while (end < tokens.size() && !file.is(end, ";")) name += file.of(tokens[end++]);
             if (end == tokens.size()) continue;
             if (file.of(t) == "import") {
-                if (name != "std" && name != "openidl")
-                    facts.refusals.emplace_back(t.line, "a description imports std alone, and openidl for a buffer: `import " + name + "' (3.2)");
+                if (name != "std" && name != "openidl" && name != "openidl.members")
+                    facts.refusals.emplace_back(t.line, "a description imports std alone, openidl for a buffer and openidl.members for an interface as "
+                                                        "members: `import " + name + "' (3.2)");
             } else if (!name.empty() && name != ":private") {
                 if (name.find(':') != std::string::npos)
                     facts.refusals.emplace_back(t.line, "a description is a module interface unit, not a partition");

@@ -31,8 +31,8 @@ int main() {
         if (!agreed) {
             const std::string& block = agreed.error().block;
             const auto headed = [&](const char* kind) { return !block.empty() && sections["mine"].contains(kind + block); };
-            named = block.empty() ? agreed.error().mine.starts_with("interface ")
-                                  : headed("interface ") || headed("value ") || headed("enum ");
+            named = block.empty() ? agreed.error().mine.starts_with("interface ") || agreed.error().mine.starts_with("members ")
+                                  : headed("interface ") || headed("members ") || headed("value ") || headed("enum ");
         }
         ++pairs;
         if (got != wanted || !named) {

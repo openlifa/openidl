@@ -22,6 +22,11 @@ jobs:
       - name: The module
         run: mcpp test
 
+      # By GCC and by Clang, neither with reflection.
+      - name: An interface as members
+        run: mcpp test
+        working-directory: members
+
       # A build takes a carried file where it was made from the text beside it;
       # OPENIDL_UPDATE=1 generates and writes it. So this is first, where there is
       # a compiler with reflection: what follows is built from the files it holds.
@@ -30,15 +35,17 @@ jobs:
         run: |
           (cd tests/generated && OPENIDL_UPDATE=1 mcpp build)
           (cd examples/filter/app && OPENIDL_UPDATE=1 mcpp build)
+          (cd examples/kiln/app && OPENIDL_UPDATE=1 mcpp build)
           git diff --exit-code
 
       - name: What is generated
         run: mcpp test
         working-directory: tests/generated
 
-      - name: The example
-        run: mcpp run
-        working-directory: examples/filter/app
+      - name: The examples
+        run: |
+          (cd examples/filter/app && mcpp run)
+          (cd examples/kiln/app && mcpp run)
 
       # macOS has no compiler with reflection: it builds from the carried files,
       # and this one needs the generator.

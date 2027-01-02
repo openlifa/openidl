@@ -30,8 +30,12 @@ std::vector<Block> blocks_of(std::string_view text) {
     return blocks;
 }
 
-std::string_view without_default(std::string_view line) {
+// What the end of a line says and no comparison reads: a function's default, and what using a member does.
+std::string_view without_default(std::string_view line, bool member) {
     if (line.ends_with(" {}")) line.remove_suffix(3);
+    if (member)
+        for (const std::string_view word : { " carried out", " named", " external", " irreversible", " reversible" })
+            if (line.ends_with(word)) line.remove_suffix(word.size());
     return line;
 }
 
@@ -58,14 +62,18 @@ bool names_one_sided(std::string_view line, const std::vector<Block>& mine, cons
 // The first pair of lines of two blocks of one name that do not agree.
 std::optional<Difference> differ(const Block& mine, const Block& theirs, const std::vector<Block>& all_mine,
                                  const std::vector<Block>& all_theirs) {
-    if (mine.kind != theirs.kind || (mine.kind == "enum" && mine.header != theirs.header))
+    const bool members = mine.kind == "members";
+    if (mine.kind != theirs.kind || ((mine.kind == "enum" || members) && mine.header != theirs.header))
         return Difference{ std::string(mine.header), std::string(theirs.header) };
     const std::size_t n = std::min(mine.lines.size(), theirs.lines.size());
     for (std::size_t i = 0; i < n; ++i) {
-        if (without_default(mine.lines[i]) != without_default(theirs.lines[i])
+        if (without_default(mine.lines[i], members) != without_default(theirs.lines[i], members)
             || names_one_sided(mine.lines[i], all_mine, all_theirs))
             return Difference{ std::string(mine.lines[i]), std::string(theirs.lines[i]) };
     }
+    // Values and enumerations of an interface as members do not grow: its bytes say nothing of what was added.
+    if (all_mine.front().kind == "members" && !members && mine.lines.size() != theirs.lines.size())
+        return Difference{ mine.lines.size() > n ? std::string(mine.lines[n]) : std::string(), theirs.lines.size() > n ? std::string(theirs.lines[n]) : std::string() };
     if (mine.kind != "interface") return std::nullopt;
     // A function one side alone has needs a default.
     for (std::size_t i = n; i < mine.lines.size(); ++i)

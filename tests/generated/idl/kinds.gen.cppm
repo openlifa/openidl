@@ -60,7 +60,7 @@ struct Probe {
 };
 }
 
-// openidl-gen 0.2.1: what follows is generated from the declarations above; do not edit.
+// openidl-gen 0.3.0: what follows is generated from the declarations above; do not edit.
 #line 65 "idl/kinds.gen.cppm"
 namespace kinds::openidl_generated {
 struct Sink_proxy final : ::kinds::Sink {

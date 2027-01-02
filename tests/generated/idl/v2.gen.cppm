@@ -21,7 +21,7 @@ struct Shape {
 };
 }
 
-// openidl-gen 0.2.1: what follows is generated from the declarations above; do not edit.
+// openidl-gen 0.3.0: what follows is generated from the declarations above; do not edit.
 #line 26 "idl/v2.gen.cppm"
 namespace acme2::openidl_generated {
 struct Log_proxy final : ::acme2::Log {

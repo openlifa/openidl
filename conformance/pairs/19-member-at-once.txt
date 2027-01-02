@@ -1,0 +1,13 @@
+--- mine
+members example.org/disk@1
+  0 Exchange<acme::Ask, void, 4> reads
+value acme::Ask
+  openidl::Room into
+--- theirs
+members example.org/disk@1
+  0 Exchange<acme::Ask, void, 8> reads
+value acme::Ask
+  openidl::Room into
+--- differ
+0 Exchange<acme::Ask, void, 4> reads
+0 Exchange<acme::Ask, void, 8> reads

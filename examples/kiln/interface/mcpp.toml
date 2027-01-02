@@ -1,0 +1,19 @@
+# An interface as members: its declarations (idl/kiln.cppm), and what was
+# generated from them, `idl/kiln.gen.cppm', for a compiler without reflection;
+# `OPENIDL_UPDATE=1 mcpp build' writes it.
+[package]
+namespace = "acme"
+name      = "kiln"
+version   = "1.0.0"
+
+[build]
+sources = []
+
+[targets.kiln]
+kind = "lib"
+
+[dependencies]
+openlifa.openidl-members = { path = "../../../members" }
+
+[build-dependencies]
+openlifa.openidl-gen = { path = "../../../gen" }

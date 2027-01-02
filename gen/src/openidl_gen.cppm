@@ -83,15 +83,6 @@ std::string shell_quoted(std::string_view argument) {
     return out + "'";
 }
 
-std::string literal(std::string_view value) {
-    std::string out = "\"";
-    for (const char c : value) {
-        if (c == '"' || c == '\\') out += '\\';
-        out += c;
-    }
-    return out + "\"";
-}
-
 struct compiler {
     std::string program;
     std::vector<std::string> flags;
